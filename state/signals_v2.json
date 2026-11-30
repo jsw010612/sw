@@ -1,7 +1,7 @@
 {
- "updated": "2026-11-30 00:51",
+ "updated": "2026-11-30 18:03",
  "market_date": "2026-11-30",
- "kospi_vs_120": -23.46,
+ "kospi_vs_120": -21.32,
  "scanned": 2639,
  "errors": 0,
  "signals": [
@@ -10,39 +10,39 @@
    "name": "이닉스",
    "market": "KQ",
    "date": "2026-11-30",
-   "close": 4170.0,
+   "close": 4290.0,
    "l5p": 3705.0,
    "levels": [
     8012.83,
     9227.67
    ],
-   "score": 90.0,
+   "score": 81.0,
    "hiscore": true,
-   "val20": 0.45,
-   "dd52": 71.0,
+   "val20": 0.48,
+   "dd52": 70.2,
    "depth": 1.42,
-   "mrsi": 28.6,
-   "kgap": -23.46,
+   "mrsi": 28.8,
+   "kgap": -21.32,
    "weekly": false
   },
   {
-   "code": "003520",
-   "name": "영진약품",
+   "code": "004920",
+   "name": "씨아이테크",
    "market": "KS",
    "date": "2026-11-30",
-   "close": 741.0,
-   "l5p": 702.0,
+   "close": 5740.0,
+   "l5p": 5200.0,
    "levels": [
-    1528.1,
-    1835.75
+    10154.5,
+    11160.83
    ],
-   "score": 79.0,
+   "score": 80.0,
    "hiscore": true,
-   "val20": 3.74,
-   "dd52": 68.1,
-   "depth": 1.77,
-   "mrsi": 19.8,
-   "kgap": -23.46,
+   "val20": 0.58,
+   "dd52": 66.2,
+   "depth": 2.14,
+   "mrsi": 28.5,
+   "kgap": -21.32,
    "weekly": false
   }
  ]
