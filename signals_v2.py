@@ -6,6 +6,7 @@ state/signals_v2.json 에 저장 (자동매매 프로그램이 저녁에 읽어�
 """
 import json
 import time
+from datetime import timedelta, timezone
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 
@@ -24,6 +25,17 @@ from ma_backtest import htf_ma, log
 DD52_MIN, DEPTH_MIN, MRSI_MAX, KGAP_MAX = 50.0, 1.4, 30.0, 0.0
 HISCORE = 79.0          # 엄격 조건 신호들의 점수 중앙값 (이상이면 불타기 점수 +1)
 LOOKBACK = 1            # 마지막 봉(오늘) 신호만. 스캔이 하루 빠졌을 때 대비하려면 2~3
+KST = timezone(timedelta(hours=9))
+
+
+def now_kst():
+    return datetime.now(KST)
+
+
+def market_closed_today():
+    """오늘 일봉이 완성됐는지 (평일 15:40 이후). 아니면 오늘 봉은 빼고 계산"""
+    n = now_kst()
+    return n.weekday() >= 5 or n.strftime("%H:%M") >= "15:40"
 
 
 def one(s, kp, rules):
@@ -31,6 +43,9 @@ def one(s, kp, rules):
     if d1 is None or len(d1) < 300:
         return []
     d1 = d1[~d1.index.duplicated()].sort_index()
+    today = pd.Timestamp(now_kst().date())
+    if not market_closed_today() and len(d1) and d1.index[-1] >= today:
+        d1 = d1[d1.index < today]          # 장중 미완성 봉 제외
     n = len(d1)
     C, H, V = (d1[c].to_numpy(float) for c in ("close", "high", "volume"))
     k = kp.reindex(d1.index, method="ffill")
@@ -85,6 +100,9 @@ def main():
     kp = DB.kospi()
     if kp is None:
         raise SystemExit("코스피 지수 못 받음")
+    if not market_closed_today():
+        kp = kp[kp.index < pd.Timestamp(now_kst().date())]
+        log("장 마감 전 실행 → 어제까지 일봉으로 계산")
     uni = scan.fetch_universe()
     sigs, done, err = [], [0], [0]
 
@@ -104,7 +122,7 @@ def main():
             sigs += r
     sigs.sort(key=lambda x: -x["score"])
     kgap_now = float((kp.iloc[-1] / kp.rolling(120).mean().iloc[-1] - 1) * 100)
-    data = dict(updated=datetime.now().strftime("%Y-%m-%d %H:%M"), market_date=str(kp.index[-1].date()),
+    data = dict(updated=now_kst().strftime("%Y-%m-%d %H:%M"), market_date=str(kp.index[-1].date()),
                 kospi_vs_120=round(kgap_now, 2), scanned=len(uni), errors=err[0], signals=sigs)
     (scan.STATE / "signals_v2.json").write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
     log(f"신호 {len(sigs)}건 · {len(uni)}종목 · 오류 {err[0]} · {time.time() - t0:.0f}초")
