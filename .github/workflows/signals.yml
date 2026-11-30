@@ -1,0 +1,47 @@
+name: 자동매매 신호
+
+on:
+  schedule:
+    # 한국 시간 16:20 (UTC 07:20), 월~금 — 장 마감 뒤 오늘 일봉 기준 신호
+    - cron: "20 7 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: signals
+  cancel-in-progress: false
+
+jobs:
+  signals:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: 패키지 설치
+        run: pip install -r requirements.txt
+
+      - name: 신호 찾기
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: python signals_v2.py
+
+      - name: 결과 저장
+        run: |
+          git config user.name "scanner-bot"
+          git config user.email "scanner-bot@users.noreply.github.com"
+          git add state/signals_v2.json
+          git commit -m "자동매매 신호 $(TZ=Asia/Seoul date '+%m/%d %H:%M')" || echo "변경 없음"
+          for i in 1 2 3 4 5; do
+            git pull --rebase -X theirs origin main && git push && exit 0
+            git rebase --abort 2>/dev/null || true
+            sleep $((i * 10))
+          done
+          exit 1
