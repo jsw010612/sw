@@ -11,6 +11,7 @@
   python main.py adjust 코드 비율  분할·병합 뒤 기준가격 조정 (예: 5분할이면 0.2) + 정지 해제
   python main.py unfreeze 코드     가격 조정 없이 정지만 해제
   python main.py publish          폰 위젯용 상태 올리기 (cron 으로 2시간마다)
+  python main.py resume           점검 기준에 걸려 멈춘 신규 매수 다시 시작
 
 옵션: --force (시간·휴장일 확인 건너뜀 — 점검용)
 """
@@ -125,6 +126,10 @@ def job_evening(cfg, st, api):
     if latest and (datetime.now() - datetime.strptime(latest, "%Y-%m-%d")).days > 4:
         new = []
     st["queue"] = sorted(new, key=lambda s: -float(s.get("score", 0)))
+    if st.get("paused") and st["queue"]:
+        notify("⏸ 신규 매수 멈춤 중", f"신호 {len(st['queue'])}개 건너뜀: " + ", ".join(s["name"] for s in st["queue"])
+               + f"\n이유: {st['paused']['why']} — 점검 후 'python3 main.py resume'", cfg)
+        st["queue"] = []
     if st["queue"]:
         notify("내일 매수 예정", "\n".join(
             f"{s['name']} {float(s.get('score', 0)):.0f}점 · 52주 고점 대비 -{float(s.get('dd52', 0)):.0f}% · 월RSI {float(s.get('mrsi', 0)):.0f}"
@@ -134,6 +139,8 @@ def job_evening(cfg, st, api):
 
 
 def job_morning(cfg, st, api):
+    if st.get("paused"):
+        st["queue"] = []
     if not st["queue"]:
         log("살 종목 없음")
         return
@@ -245,6 +252,9 @@ def job_close(cfg, st, api):
         pos["last_day"] = datetime.now().strftime("%Y-%m-%d")
         pos["today_low"], pos["last_price"], pos["last_close"] = bar["low"], bar["close"], bar["close"]
         d = dict(act="sell", reason=pos["force_sell"]) if pos.get("force_sell") else rules.decide(pos, bar, ind, cfg)
+        if st.get("paused") and d["act"] in ("add", "reenter"):      # 멈춤 중엔 불타기·재매수도 안 함 (손절·익절은 그대로)
+            log("멈춤 중 — 건너뜀", pos["name"], d["reason"])
+            d = dict(act="none", reason="")
         pos["today"] = d
         c = bar["close"]
         if d["act"] == "sell":
@@ -370,6 +380,7 @@ def job_after(cfg, st, api):
             f"{' · 재매수 대기 ' + str(sum(p['status'] == 'out' for p in st['positions'].values())) if any(p['status'] == 'out' for p in st['positions'].values()) else ''}\n"
             f"투자손익 누적 {realized + unreal:+,.0f} (오늘 {realized + unreal - prev_pnl:+,.0f})\n"
             f"└ 실현 {realized:+,.0f} (오늘 {today_realized[0]:+,.0f}) · 보유 평가 {unreal:+,.0f}")
+    head += "\n" + review(cfg, st, acc, realized + unreal, today)
     body = "\n".join([head] + lines + (["[보유]"] + rows if rows else []))
     notify("오늘 마감", body, cfg)
     with open(store.DATA / "journal.md", "a", encoding="utf-8") as f:        # 일지 파일
@@ -385,6 +396,57 @@ def job_after(cfg, st, api):
             requests.get(ping, timeout=10)
         except Exception:
             pass
+
+
+REVIEW_DEFAULT = dict(min_trades=50, min_winrate=0.30, min_ratio=2.0, max_drawdown=0.25)
+
+
+def review(cfg, st, acc, pnl, today):
+    """점검 기준: 성과가 백테스트와 크게 어긋나면 신규 매수·불타기·재매수만 멈춤 (보유 종목 손절·익절은 계속)
+    - 거래 50건 이상인데 승률 30% 미만 또는 손익비(평균 수익 ÷ 평균 손실) 2 미만
+    - 투자손익이 고점 대비 계좌의 25% 넘게 줄어듦 (입금은 손익이 아니라서 안 섞임)"""
+    R = dict(REVIEW_DEFAULT, **(cfg.get("review") or {}))
+    res = [(p.get("proceeds") or 0) - p["invested"] for p in st.get("history", []) if p.get("invested")]
+    n = len(res)
+    wins, loss = [x for x in res if x > 0], [-x for x in res if x <= 0]
+    wr = len(wins) / n if n else 0.0
+    ratio = (sum(wins) / len(wins)) / (sum(loss) / len(loss)) if wins and loss and sum(loss) > 0 else None
+    pk = st.get("perf_peak")
+    if not pk or pnl >= pk["pnl"]:
+        st["perf_peak"] = pk = {"pnl": pnl, "equity": acc["total"], "date": today}
+    dd = (pnl - pk["pnl"]) / pk["equity"] if pk["equity"] else 0.0
+    line = f"📊 누적 {n}건" + (f" · 승률 {wr:.0%}" if n else "") + (f" · 손익비 {ratio:.1f}" if ratio is not None else "") + f" · 고점 대비 {dd:+.1%}"
+    if n and n < R["min_trades"]:
+        line += f" (점검은 {R['min_trades']}건부터)"
+    why = []
+    if n >= R["min_trades"]:
+        if wr < R["min_winrate"]:
+            why.append(f"승률 {wr:.0%} (기준 {R['min_winrate']:.0%})")
+        if ratio is not None and ratio < R["min_ratio"]:
+            why.append(f"손익비 {ratio:.1f} (기준 {R['min_ratio']:.1f})")
+    if dd <= -R["max_drawdown"]:
+        why.append(f"고점 대비 {dd:.0%} (기준 -{R['max_drawdown']:.0%})")
+    if why and not st.get("paused"):
+        st["paused"] = {"date": today, "why": ", ".join(why)}
+        notify("⏸ 점검 필요 — 신규 매수 멈춤", f"{st['paused']['why']}\n보유 종목 손절·익절은 계속 돌아가요."
+               f"\n점검 후 다시 시작: python3 main.py resume", cfg)
+    if st.get("paused"):
+        line += f"\n⏸ 신규 매수 멈춤 ({st['paused']['date']} · {st['paused']['why']})"
+    now = datetime.now()
+    if now.month == 1 and st.get("yearly_review") != str(now.year):      # 1년에 한 번
+        st["yearly_review"] = str(now.year)
+        notify("📅 연 1회 점검 시기", "작년 데이터까지 넣어 백테스트를 다시 돌려 보고, 성과가 약해지는 추세인지 확인하세요.", cfg)
+    return line
+
+
+def job_resume(cfg, st, api=None):
+    if not st.get("paused"):
+        print("멈춘 상태 아님")
+        return
+    was = st.pop("paused")
+    st["perf_peak"] = None                    # 고점 기준을 지금부터 다시 잡음 (바로 다시 걸리지 않게)
+    notify("▶ 신규 매수 다시 시작", f"{was['date']} 멈춤 해제 ({was['why']})", cfg)
+    print("해제됨")
 
 
 def publish(cfg, st, api, holds=None, acc=None):
@@ -409,7 +471,7 @@ def publish(cfg, st, api, holds=None, acc=None):
         rows.sort(key=lambda r: r["d"])
         pnl = st.get("realized", 0) + unreal
         led = [x for x in st.get("ledger", []) if x["date"] < datetime.now().strftime("%Y-%m-%d") and "pnl" in x]
-        mode = "정지" if stopped(cfg) else ("기록모드" if cfg["dry_run"] else "실전")
+        mode = "정지" if stopped(cfg) else ("기록모드" if cfg["dry_run"] else ("실전·매수멈춤" if st.get("paused") else "실전"))
         data = {"t": datetime.now().strftime("%m/%d %H:%M"), "mode": mode, "total": round(acc["total"]),
                 "cash": round(acc.get("d2_cash", 0)), "stock": round(acc.get("stock", 0)), "pnl": round(pnl), "today": round(pnl - (led[-1]["pnl"] if led else 0)),
                 "n": len(rows), "hold": rows, "last": st.get("last_action", "")}
@@ -490,7 +552,7 @@ WINDOWS = {"morning": ("08:30", "08:59"), "open": ("09:01", "09:30"), "close": (
            "after": ("15:31", "17:59"), "evening": ("16:00", "23:59")}
 JOBS = {"evening": job_evening, "morning": job_morning, "open": job_open, "close": job_close,
         "after": job_after, "status": job_status, "check": job_check, "adjust": job_adjust, "unfreeze": job_unfreeze,
-        "publish": job_publish}
+        "publish": job_publish, "resume": job_resume}
 
 
 def main(argv):
@@ -503,6 +565,10 @@ def main(argv):
     st = store.load()
     if name == "status":
         job_status(cfg, st, None)
+        return 0
+    if name == "resume":
+        job_resume(cfg, st)
+        store.save(st)
         return 0
     if name in ("adjust", "unfreeze"):
         code = argv[2] if len(argv) > 2 else None
