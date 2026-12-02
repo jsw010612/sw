@@ -206,6 +206,10 @@ const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k)
 
 function getRepo(){ try { if (A && A.getRepo) return A.getRepo() || ""; } catch(e){} return ls("repo"); }
 function setRepo(r){ try { A && A.saveRepo && A.saveRepo(r); } catch(e){} ls("repo", r); }
+function getTopic(){ try { if (A && A.getTopic) return A.getTopic() || ""; } catch(e){} return ls("topic") || ""; }
+function getLockNotif(){ try { if (A && A.getLockNotif) return A.getLockNotif(); } catch(e){} return true; }
+function setLockNotif(v){ try { A && A.saveLockNotif && A.saveLockNotif(!!v); } catch(e){} }
+function setTopic(t){ try { A && A.saveTopic && A.saveTopic(t); } catch(e){} ls("topic", t); }
 function getToken(){ return ls("ghtoken"); }
 function toast(t){ const el = $("#toast"); el.textContent = t; el.classList.add("on"); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("on"), 2000); }
 function openUrl(u){ if (A && A.openUrl) A.openUrl(u); else window.open(u, "_blank"); }
@@ -579,9 +583,14 @@ function openSettings(){
       <div class="hint">관심·보유 종목을 저장소에 저장해야 스캐너가 손절선·익절 알림을 보낼 수 있어요. 토큰은 이 기기에만 저장돼요.<br>
       만드는 법: GitHub → Settings → Developer settings → Fine-grained tokens → Generate new token → Repository access에서 이 저장소만 선택 → Permissions의 Contents를 Read and write로.</div>
     </div>
+    <div class="sec"><h3>자동매매 위젯 <span style="font-weight:500">(ntfy 주제)</span></h3>
+      <input class="fld" id="tpc" type="password" placeholder="서버 .env 의 NTFY_TOPIC 과 같은 이름" value="${esc(getTopic())}" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <div class="hint">홈 화면 '자동매매' 위젯이 이 주제로 서버의 잔고·보유 요약을 받아와요. 이 기기에만 저장돼요.</div>
+      <label style="display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px"><input type="checkbox" id="lkn" ${getLockNotif() ? "checked" : ""}> 잠금화면·알림창에 요약 고정 알림 (소리 없음)</label>
+    </div>
     <div class="btns"><button class="btn" id="clr">예시로 보기</button><button class="btn p" id="sv">저장</button></div>`;
   $("#cx").onclick = closeSheet;
-  $("#sv").onclick = () => { const v = $("#repo").value.trim().replace(/^https?:\/\/github\.com\//, "").replace(/\/+$/, ""); setRepo(v); ls("ghtoken", $("#tok").value.trim()); UNI = null; closeSheet(); toast("저장했어요"); load(); };
+  $("#sv").onclick = () => { const v = $("#repo").value.trim().replace(/^https?:\/\/github\.com\//, "").replace(/\/+$/, ""); setRepo(v); ls("ghtoken", $("#tok").value.trim()); setTopic($("#tpc").value.trim()); setLockNotif($("#lkn").checked); UNI = null; closeSheet(); toast("저장했어요"); load(); };
   $("#clr").onclick = () => { setRepo(""); closeSheet(); load(); };
   showSheet();
 }

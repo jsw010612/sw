@@ -10,8 +10,8 @@ android {
         applicationId "com.divradar.app"
         minSdk 26
         targetSdk 34
-        versionCode 1
-        versionName "1.0"
+        versionCode 2
+        versionName "1.1"
     }
 
     // 매번 같은 서명으로 빌드해야 앱을 지우지 않고 업데이트할 수 있어요

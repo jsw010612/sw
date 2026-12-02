@@ -3,4 +3,6 @@
     <string name="app_name">다이버전스 레이더</string>
     <string name="widget_name">레이더 TOP5</string>
     <string name="widget_desc">준비 점수 상위 5종목</string>
+    <string name="trade_widget_name">자동매매</string>
+    <string name="trade_widget_desc">자동매매 잔고·손익·보유 요약</string>
 </resources>

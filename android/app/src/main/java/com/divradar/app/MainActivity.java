@@ -49,6 +49,12 @@ public class MainActivity extends Activity {
             }
         });
         setContentView(web);
+        if (android.os.Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 7);
+        }
+        TradeWidget.schedule(this);
+        TradeWidget.refreshAsync(this);
         handleIntent(getIntent());
         web.loadUrl("file:///android_asset/index.html");
     }
@@ -122,6 +128,28 @@ public class MainActivity extends Activity {
         public void saveRepo(String repo) {
             prefs().edit().putString("repo", repo == null ? "" : repo.trim()).apply();
             RadarWidget.refreshAsync(ctx);
+        }
+
+        @JavascriptInterface
+        public String getTopic() {
+            return prefs().getString("topic", "");
+        }
+
+        @JavascriptInterface
+        public void saveTopic(String t) {
+            prefs().edit().putString("topic", t == null ? "" : t.trim()).apply();
+            TradeWidget.refreshAsync(ctx);
+        }
+
+        @JavascriptInterface
+        public boolean getLockNotif() {
+            return prefs().getBoolean("lock_notif", true);
+        }
+
+        @JavascriptInterface
+        public void saveLockNotif(boolean on) {
+            prefs().edit().putBoolean("lock_notif", on).apply();
+            TradeWidget.refreshAsync(ctx);
         }
 
         @JavascriptInterface

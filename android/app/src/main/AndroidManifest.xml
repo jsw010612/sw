@@ -2,6 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
         android:allowBackup="true"
@@ -28,6 +29,18 @@
                 <data android:scheme="divscan" />
             </intent-filter>
         </activity>
+
+        <receiver
+            android:name=".TradeWidget"
+            android:exported="true"
+            android:label="@string/trade_widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_trade_info" />
+        </receiver>
 
         <receiver
             android:name=".RadarWidget"
