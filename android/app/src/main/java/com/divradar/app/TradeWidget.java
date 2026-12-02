@@ -32,6 +32,7 @@ import java.text.DecimalFormat;
 public class TradeWidget extends AppWidgetProvider {
 
     static final String ACT_REFRESH = "com.divradar.app.TRADE_REFRESH";
+    static final String ACT_REPOST = "com.divradar.app.TRADE_REPOST";
     private static final int[] HOLD = {R.id.th1, R.id.th2, R.id.th3};
     private static final DecimalFormat WON = new DecimalFormat("#,##0");
 
@@ -55,7 +56,16 @@ public class TradeWidget extends AppWidgetProvider {
     @Override
     public void onReceive(Context ctx, Intent intent) {
         super.onReceive(ctx, intent);
-        if (ACT_REFRESH.equals(intent.getAction())) work(ctx);
+        String a = intent.getAction();
+        if (ACT_REFRESH.equals(a)) work(ctx);
+        else if (ACT_REPOST.equals(a)) {
+            // 사용자가 밀어서 지웠을 때 바로 다시 띄움 (네트워크 없이 마지막 상태로)
+            Context app = ctx.getApplicationContext();
+            notifyLock(app, RadarWidget.prefs(app).getString("trade", null));
+        } else if (Intent.ACTION_BOOT_COMPLETED.equals(a) || Intent.ACTION_MY_PACKAGE_REPLACED.equals(a)) {
+            schedule(ctx);
+            work(ctx);
+        }
     }
 
     private void work(Context ctx) {
@@ -217,6 +227,9 @@ public class TradeWidget extends AppWidgetProvider {
                     .setShowWhen(false)
                     .setVisibility(Notification.VISIBILITY_PUBLIC)
                     .setContentIntent(PendingIntent.getActivity(ctx, 203, open,
+                            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE))
+                    .setDeleteIntent(PendingIntent.getBroadcast(ctx, 204,
+                            new Intent(ctx, TradeWidget.class).setAction(ACT_REPOST),
                             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE))
                     .build();
             nm.notify(77, n);

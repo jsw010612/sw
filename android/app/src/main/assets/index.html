@@ -243,7 +243,7 @@ async function load(){
     toast(DATA ? "연결 실패 · 마지막 결과를 보여 줘요" : "결과를 못 불러왔어요. 설정의 저장소 이름을 확인해 주세요");
   }
   if (w && (w.holdings || w.watch)) { WATCH = {holdings: w.holdings || [], watch: w.watch || []}; ls("watchcache", JSON.stringify(WATCH)); }
-  else { try { const c = JSON.parse(ls("watchcache")); if (c) WATCH = c; } catch(e){} }
+  else { let c = null; try { c = JSON.parse(ls("watchcache")); } catch(e){} WATCH = c || {holdings: [], watch: []}; }
   $("#rf").classList.remove("spin");
   render();
 }
