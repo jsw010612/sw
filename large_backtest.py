@@ -10,6 +10,7 @@
 실행: Actions → 백테스트 → 전략 '대형주저장', 기간 8, 시총 상위 200
 """
 import os
+import re
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
@@ -24,6 +25,7 @@ from ma_backtest import log
 YEARS = int(os.getenv("BT_YEARS", "8") or 8)
 TOP = min(int(os.getenv("BT_TOP", "200") or 200), 400)
 BUDGET = 150 * 60          # 최대 150분 (Actions 제한 180분)
+MOBILE_SIZE = [100]
 
 
 def universe_by_year():
@@ -33,7 +35,10 @@ def universe_by_year():
     try:
         from pykrx import stock
         now = datetime.now()
-        for y in range(now.year - YEARS, now.year + 1):
+        years = list(range(now.year - YEARS, now.year + 1))
+        for y in years:
+            if y != years[0] and not member:
+                break                      # 첫 해부터 실패면 거래소가 막힌 것 — 나머지 해는 건너뜀
             d = None
             for day in range(2, 15):
                 dt = f"{y}01{day:02d}"
@@ -123,12 +128,21 @@ def main():
     def by_mobile(code):
         import requests
         rows, biz = {}, end.strftime("%Y%m%d")
+        size = MOBILE_SIZE[0]
         while len(rows) < days and time.time() - t0 < BUDGET:
-            r = requests.get(f"https://m.stock.naver.com/api/stock/{code}/trend?pageSize=100&bizdate={biz}",
+            r = requests.get(f"https://m.stock.naver.com/api/stock/{code}/trend?pageSize={size}&bizdate={biz}",
                              headers={**scan.UA, "Referer": "https://m.stock.naver.com/"}, timeout=10)
+            if code == "005930" and not rows:
+                log(f"    모바일 pageSize={size} 상태 {r.status_code} · {r.text[:200]!r}")
             if r.status_code != 200:
+                if size > 25 and not rows:
+                    size = MOBILE_SIZE[0] = 25 if size == 60 else 60
+                    continue
                 break
-            j = r.json()
+            try:
+                j = r.json()
+            except Exception:
+                break
             if isinstance(j, dict):
                 j = next((v for v in j.values() if isinstance(v, list)), [])
             new = 0
@@ -138,6 +152,8 @@ def main():
                 fk = next((ks[k] for k in ks if "foreign" in k and "pure" in k), None)
                 ok_ = next((ks[k] for k in ks if "organ" in k and "pure" in k), None)
                 if not (dk and fk and ok_):
+                    if code == "005930":
+                        log(f"    모바일 키 안 맞음: {list(it)[:15]}")
                     return rows
                 d = pd.Timestamp(str(it[dk])[:8])
                 if d not in rows:
@@ -164,6 +180,17 @@ def main():
                     pass
                 time.sleep(0.3)
             if not got:
+                if code == "005930" and p == 1:
+                    try:
+                        r = scan._http(f"https://finance.naver.com/item/frgn.naver?code={code}&page=1",
+                                       headers={"Referer": f"https://finance.naver.com/item/main.naver?code={code}"})
+                        html = r.content.decode("euc-kr", "ignore")
+                        i = html.find("2026.")
+                        i = i if i >= 0 else html.find("type2")
+                        log(f"    PC 상태 {r.status_code} · 길이 {len(html)} · 날짜 위치 {i}")
+                        log("    PC 조각: " + re.sub(r"\s+", " ", html[max(0, i - 600):i + 900]))
+                    except Exception as e:
+                        log("    PC 조각 실패", type(e).__name__)
                 break
             rows.update(got)
         return rows
