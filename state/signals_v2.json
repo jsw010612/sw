@@ -1,29 +1,8 @@
 {
- "updated": "2026-12-02 18:51",
- "market_date": "2026-12-02",
- "kospi_vs_120": -18.89,
- "scanned": 2637,
+ "updated": "2026-12-03 19:02",
+ "market_date": "2026-12-03",
+ "kospi_vs_120": -16.09,
+ "scanned": 2640,
  "errors": 0,
- "signals": [
-  {
-   "code": "003520",
-   "name": "영진약품",
-   "market": "KS",
-   "date": "2026-12-02",
-   "close": 746.0,
-   "l5p": 697.0,
-   "levels": [
-    1528.1,
-    1835.75
-   ],
-   "score": 79.0,
-   "hiscore": true,
-   "val20": 3.85,
-   "dd52": 67.8,
-   "depth": 1.85,
-   "mrsi": 20.9,
-   "kgap": -18.89,
-   "weekly": false
-  }
- ]
+ "signals": []
 }
