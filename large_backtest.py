@@ -3,7 +3,8 @@
 
 시총 상위 N개(기본 200) 종목의
   · 일봉 (시가·고가·저가·종가·거래량)  : 네이버 차트
-  · 외국인·기관 하루 순매매량 (주)     : 네이버 '외국인·기관 순매매' 페이지 (20일씩)
+  · 외국인·기관 하루 순매매량 (주)     : pykrx → 네이버 모바일 → 네이버 PC 중 되는 것
+종목은 해마다 1월 초 시총 상위 N개를 합친 것 (생존 편향 줄임) · 상위였던 연도는 large_meta.csv 의 years
 을 기간(년)만큼 받아 state/large_daily.csv.gz, state/large_meta.csv 에 저장
 
 실행: Actions → 백테스트 → 전략 '대형주저장', 기간 8, 시총 상위 200
@@ -25,9 +26,62 @@ TOP = min(int(os.getenv("BT_TOP", "200") or 200), 400)
 BUDGET = 150 * 60          # 최대 150분 (Actions 제한 180분)
 
 
+def universe_by_year():
+    """해마다 1월 첫 거래일 기준 시총 상위 TOP 을 뽑아 합침 (그때 컸다가 지금 작아진 종목도 포함 → 생존 편향 줄임)
+    member: {종목코드: [그 종목이 상위였던 연도들]} — 분석할 때 그해 상위였던 종목만 매매"""
+    member, names = {}, {}
+    try:
+        from pykrx import stock
+        now = datetime.now()
+        for y in range(now.year - YEARS, now.year + 1):
+            d = None
+            for day in range(2, 15):
+                dt = f"{y}01{day:02d}"
+                if pd.Timestamp(dt) > pd.Timestamp(now):
+                    break
+                try:
+                    c = pd.concat([stock.get_market_cap_by_ticker(dt, market=m) for m in ("KOSPI", "KOSDAQ")])
+                    if len(c) > 500 and c["시가총액"].sum() > 0:
+                        d = c
+                        break
+                except Exception:
+                    pass
+            if d is None:
+                log(f"  {y} 시총 목록 실패")
+                continue
+            d = d.sort_values("시가총액", ascending=False)
+            picked = 0
+            for code in d.index:
+                code = str(code).zfill(6)
+                if code not in names:
+                    try:
+                        names[code] = stock.get_market_ticker_name(code) or code
+                    except Exception:
+                        names[code] = code
+                nm = str(names[code])
+                if nm.endswith(("우", "우B", "우C")) or any(w in nm for w in scan.ETF_WORDS) or "스팩" in nm:
+                    continue
+                member.setdefault(code, []).append(y)
+                picked += 1
+                if picked >= TOP:
+                    break
+            log(f"  {y}년 초 시총 상위 {picked}개")
+    except Exception as e:
+        log(f"연도별 시총 실패 {type(e).__name__}: {str(e)[:120]} — 지금 시총 순위로 대신")
+    if len(member) < TOP:
+        cur = [s for s in scan.fetch_universe() if not s["name"].endswith(("우", "우B", "우C"))][:TOP]
+        y = datetime.now().year
+        return cur, {s["code"]: list(range(y - YEARS, y + 1)) for s in cur}
+    known = {s["code"]: s for s in scan.fetch_universe()}
+    uni = [dict(code=c, name=names.get(c, c), market=known.get(c, {}).get("market", "KS"),
+                cap=known.get(c, {}).get("cap", 0)) for c in member]
+    log(f"연도별 상위 합집합 {len(uni)}개 (지금 상장 {sum(c in known for c in member)}개)")
+    return uni, member
+
+
 def main():
     t0 = time.time()
-    uni = [s for s in scan.fetch_universe() if not s["name"].endswith(("우", "우B", "우C"))][:TOP]
+    uni, member = universe_by_year()
     days = int(YEARS * 250) + 60
     pages = days // 20 + 2
     log(f"대형주 {len(uni)}개 · {YEARS}년 · 수급 {pages}페이지씩")
@@ -159,7 +213,9 @@ def main():
     df = pd.concat(out, ignore_index=True)
     df = df[["code", "date", "open", "high", "low", "close", "volume", "frg", "ins"]]
     df.to_csv(scan.STATE / "large_daily.csv.gz", index=False, compression="gzip")
-    pd.DataFrame(uni).to_csv(scan.STATE / "large_meta.csv", index=False)
+    meta = pd.DataFrame(uni)
+    meta["years"] = [",".join(map(str, member.get(c, []))) for c in meta.code]
+    meta.to_csv(scan.STATE / "large_meta.csv", index=False)
 
     cover = df.groupby("code").apply(lambda g: g.frg.notna().mean(), include_groups=False)
     info = [f"종목 {len(px)}개 · 행 {len(df):,}", f"기간 {df.date.min().date()} ~ {df.date.max().date()}",
