@@ -13,10 +13,11 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 
+import numpy as np
 import pandas as pd
 
 import scan
-from flow_backtest import _frgn_page, INFO
+from flow_backtest import _frgn_page, _num, INFO
 from ma_backtest import log
 
 YEARS = int(os.getenv("BT_YEARS", "8") or 8)
@@ -48,34 +49,103 @@ def main():
                 px[code] = d
     log(f"일봉 {len(px)}/{len(uni)}개 · {time.time() - t0:.0f}초")
 
-    # 2) 외국인·기관 순매매
+    # 2) 외국인·기관 순매매 — 되는 경로를 먼저 시험해서 고름 (pykrx → 네이버 모바일 → 네이버 PC)
     flow = {c: {} for c in px}
     fails = [0]
+    end = datetime.now()
+    fromd = (end - pd.Timedelta(days=int(YEARS * 365) + 30)).strftime("%Y%m%d")
 
-    def get(job):
-        code, p = job
-        if time.time() - t0 > BUDGET:
-            return code, None
-        for k in range(3):
+    def by_pykrx(code):
+        from pykrx import stock
+        d = stock.get_market_trading_volume_by_date(fromd, end.strftime("%Y%m%d"), code)
+        if d is None or not len(d):
+            return {}
+        fc = next((c for c in d.columns if "외국인" in c), None)
+        ic = next((c for c in d.columns if "기관" in c), None)
+        if not (fc and ic):
+            return {}
+        return {pd.Timestamp(i): (np.nan, float(r[ic]), float(r[fc])) for i, r in d.iterrows()}
+
+    def by_mobile(code):
+        import requests
+        rows, biz = {}, end.strftime("%Y%m%d")
+        while len(rows) < days and time.time() - t0 < BUDGET:
+            r = requests.get(f"https://m.stock.naver.com/api/stock/{code}/trend?pageSize=100&bizdate={biz}",
+                             headers={**scan.UA, "Referer": "https://m.stock.naver.com/"}, timeout=10)
+            if r.status_code != 200:
+                break
+            j = r.json()
+            if isinstance(j, dict):
+                j = next((v for v in j.values() if isinstance(v, list)), [])
+            new = 0
+            for it in j:
+                ks = {k.lower(): k for k in it}
+                dk = next((ks[k] for k in ks if "bizdate" in k), None)
+                fk = next((ks[k] for k in ks if "foreign" in k and "pure" in k), None)
+                ok_ = next((ks[k] for k in ks if "organ" in k and "pure" in k), None)
+                if not (dk and fk and ok_):
+                    return rows
+                d = pd.Timestamp(str(it[dk])[:8])
+                if d not in rows:
+                    new += 1
+                rows[d] = (np.nan, _num(str(it[ok_])), _num(str(it[fk])))
+            if not new:
+                break
+            biz = (min(rows) - pd.Timedelta(days=1)).strftime("%Y%m%d")
+            time.sleep(0.05)
+        return rows
+
+    def by_pc(code):
+        rows = {}
+        for p in range(1, pages + 1):
+            if time.time() - t0 > BUDGET:
+                break
+            got = None
+            for k in range(2):
+                try:
+                    got = _frgn_page(code, p)
+                    if got:
+                        break
+                except Exception:
+                    pass
+                time.sleep(0.3)
+            if not got:
+                break
+            rows.update(got)
+        return rows
+
+    src = None
+    for name, fn in (("pykrx", by_pykrx), ("네이버모바일", by_mobile), ("네이버PC", by_pc)):
+        t1 = time.time()
+        try:
+            got = fn("005930")
+        except Exception as e:
+            log(f"수급 시험 [{name}] 오류 {type(e).__name__}: {str(e)[:120]}")
+            continue
+        span = f"{min(got).date()}~{max(got).date()}" if got else "-"
+        log(f"수급 시험 [{name}] 삼성전자 {len(got)}일 ({span}) · {time.time() - t1:.1f}초")
+        if len(got) > 200:
+            src = (name, fn)
+            break
+    if src is None:
+        log("수급: 되는 경로 없음 — 일봉만 저장")
+    else:
+        log(f"수급 경로: {src[0]}")
+        done = [0]
+
+        def one(code):
             try:
-                rows = _frgn_page(code, p)
-                if rows:
-                    return code, rows
+                return code, src[1](code)
             except Exception:
-                pass
-            time.sleep(0.5 * (k + 1))
-        fails[0] += 1
-        return code, None
+                fails[0] += 1
+                return code, {}
 
-    jobs = [(c, p) for c in px for p in range(1, pages + 1)]
-    done = 0
-    with ThreadPoolExecutor(8) as ex:
-        for code, rows in ex.map(get, jobs):
-            done += 1
-            if rows:
-                flow[code].update(rows)
-            if done % 2000 == 0:
-                log(f"  수급 {done}/{len(jobs)} · 실패 {fails[0]} · {time.time() - t0:.0f}초")
+        with ThreadPoolExecutor(4 if src[0] == "pykrx" else 6) as ex:
+            for code, rows in ex.map(one, list(px)):
+                flow[code] = rows
+                done[0] += 1
+                if done[0] % 10 == 0:
+                    log(f"  수급 {done[0]}/{len(px)}종목 · 실패 {fails[0]} · {time.time() - t0:.0f}초")
 
     # 3) 합쳐서 저장
     out = []
