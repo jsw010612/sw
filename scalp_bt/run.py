@@ -163,7 +163,7 @@ def fmt_table(df: pd.DataFrame, top: int) -> str:
     return "\n".join(lines)
 
 
-def write_report(all_df: pd.DataFrame, n_syms: int, split, min_trades: int):
+def write_report(all_df: pd.DataFrame, n_syms: int, split, min_trades: int, scalp_hold: float = 14):
     RES.mkdir(exist_ok=True)
     stamp = datetime.now().strftime("%Y%m%d_%H%M")
     all_df.to_csv(RES / f"runs_{stamp}.csv", index=False, encoding="utf-8-sig")
@@ -179,6 +179,11 @@ def write_report(all_df: pd.DataFrame, n_syms: int, split, min_trades: int):
           "## 진입 방식별 TOP 10",
           *sum([[f"### {lab}", fmt_table(r[r["cfg"].str.contains(f'"entry": "{key}"')], 10), ""]
                 for key, lab in (("touch", "터치"), ("reclaim", "속임수 복귀"), ("both", "둘 다"), ("breakout", "1H 돌파"))], []),
+          f"## ⚡ 단타 순위 TOP 15 (평균 보유 ≤ {scalp_hold:g}봉 ≈ {scalp_hold / 7:.0f}거래일)",
+          fmt_table(r[(r["전체_hold"] <= scalp_hold) & (r["학습_n"] >= min_trades)], 15), "",
+          f"### 단타 중 학습·검증 둘 다 PF>1.1",
+          fmt_table(r[(r["전체_hold"] <= scalp_hold) & (r["학습_n"] >= min_trades) & (r["검증_n"] >= 10)
+                      & (r["학습_pf"] > 1.1) & (r["검증_pf"] > 1.1)], 15) or "_없음_", "",
           "## 학습·검증 둘 다 괜찮은 조합 (PF 학습>1.2, 검증>1.1)",
           fmt_table(robust, 20) if len(robust) else "_없음 – 조건을 더 풀거나 종목을 늘려 보세요_", ""]
     best = (robust if len(robust) else r).head(3)
@@ -265,7 +270,8 @@ def run_diagnose(args):
 def main():
     global _PS, _SPLIT
     ap = argparse.ArgumentParser()
-    ap.add_argument("--mode", default="all", choices=["presets", "ofat", "random", "all", "diagnose"])
+    ap.add_argument("--mode", default="all", choices=["presets", "ofat", "random", "all", "diagnose", "daily"])
+    ap.add_argument("--scalp-hold", type=float, default=14, help="단타 순위: 평균 보유 봉 수 상한 (1시간봉 7개≈1일)")
     ap.add_argument("--n-exit", type=int, default=300, help="진단: 매도 규칙 변형 개수")
     ap.add_argument("--n-random", type=int, default=1500)
     ap.add_argument("--universe", default=str(ROOT / "universe.txt"))
@@ -295,6 +301,10 @@ def main():
     if args.mode == "diagnose":
         run_diagnose(args)
         return
+    if args.mode == "daily":
+        import forward
+        forward.run_forward(_PS, CANDS, RES, data.TZ)
+        return
 
     rows = []
     if args.mode in ("presets", "ofat", "all"):
@@ -323,7 +333,7 @@ def main():
             print(f"▶ 상위 {len(r)}개 다듬기 ({len(items)}개)")
             rows += run_batch(items, args.workers)
 
-    write_report(pd.DataFrame(rows), len(_PS), _SPLIT.tz_convert(data.TZ), args.min_trades)
+    write_report(pd.DataFrame(rows), len(_PS), _SPLIT.tz_convert(data.TZ), args.min_trades, args.scalp_hold)
 
 
 if __name__ == "__main__":
