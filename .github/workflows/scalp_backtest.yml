@@ -12,6 +12,9 @@ on:
       min_trades:
         description: "학습 구간 최소 거래 수"
         default: "30"
+      entry:
+        description: "랜덤 탐색 진입 방식 고정: all / touch / reclaim / both"
+        default: "all"
   # 매주 토요일 21:00(한국시간) 자동 실행 – 원치 않으면 아래 두 줄 삭제
   schedule:
     - cron: "0 12 * * 6"
@@ -45,7 +48,8 @@ jobs:
           python run.py \
             --mode "${{ github.event.inputs.mode || 'all' }}" \
             --n-random "${{ github.event.inputs.n_random || '1500' }}" \
-            --min-trades "${{ github.event.inputs.min_trades || '30' }}"
+            --min-trades "${{ github.event.inputs.min_trades || '30' }}" \
+            --entry "${{ github.event.inputs.entry || 'all' }}"
 
       - name: 결과 파일 보관 (Actions 아티팩트)
         uses: actions/upload-artifact@v4
