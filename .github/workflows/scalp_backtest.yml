@@ -56,6 +56,14 @@ jobs:
             --min-trades "${{ github.event.inputs.min_trades || '30' }}" \
             --entry "${{ github.event.inputs.entry || 'all' }}"
 
+      - name: 메인2 감시목록 (다음 거래일, 자동매매 서버가 받아 감)
+        if: always()
+        working-directory: scalp_bt
+        run: |
+          MODE="${{ github.event.inputs.mode || 'all' }}"
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "${{ github.event.schedule }}" = "40 7 * * 1-5" ]; then MODE=daily; fi
+          if [ "$MODE" = "daily" ]; then python main2_watch.py; fi
+
       - name: 결과 파일 보관 (Actions 아티팩트)
         uses: actions/upload-artifact@v4
         with:
@@ -66,7 +74,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add scalp_bt/results/ scalp_bt/data_store/ || true
+          git add scalp_bt/results/ scalp_bt/data_store/ state/main2_watch.json || true
           git commit -m "단타 백테스트 $(date +'%Y-%m-%d %H:%M')" || echo "변경 없음"
           for i in 1 2 3; do
             git pull --rebase origin "${GITHUB_REF_NAME}" && git push && break
