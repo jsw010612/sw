@@ -54,7 +54,7 @@ def _eval(item):
     allt = tr_tr + tr_te
     reasons = pd.Series([t[4] for t in allt]).value_counts().to_dict() if allt else {}
     kinds = {}
-    for kname in ("터치", "복귀"):
+    for kname in ("터치", "복귀", "돌파", "랜덤"):
         sub = [t for t in allt if t[5] == kname]
         if sub:
             st = E.stats(sub)
@@ -178,7 +178,7 @@ def write_report(all_df: pd.DataFrame, n_syms: int, split, min_trades: int):
           "## 전체 순위 TOP 20", fmt_table(r, 20), "",
           "## 진입 방식별 TOP 10",
           *sum([[f"### {lab}", fmt_table(r[r["cfg"].str.contains(f'"entry": "{key}"')], 10), ""]
-                for key, lab in (("touch", "터치"), ("reclaim", "속임수 복귀"), ("both", "둘 다"))], []),
+                for key, lab in (("touch", "터치"), ("reclaim", "속임수 복귀"), ("both", "둘 다"), ("breakout", "1H 돌파"))], []),
           "## 학습·검증 둘 다 괜찮은 조합 (PF 학습>1.2, 검증>1.1)",
           fmt_table(robust, 20) if len(robust) else "_없음 – 조건을 더 풀거나 종목을 늘려 보세요_", ""]
     best = (robust if len(robust) else r).head(3)
@@ -195,7 +195,8 @@ def write_report(all_df: pd.DataFrame, n_syms: int, split, min_trades: int):
 
 def run_diagnose(args):
     import diagnose as D
-    targets = {k: E.PRESETS[k] for k in ("① 기본 정석", "④ 추세 강화", "⑥ 속임수 복귀", "⑨ 터치+복귀 둘 다")}
+    targets = {k: E.PRESETS[k] for k in ("① 기본 정석", "④ 추세 강화", "⑥ 속임수 복귀", "⑨ 터치+복귀 둘 다",
+                                         "⑩ 1H 돌파", "⑪ 1H 돌파+거래량", "⑫ 1H 돌파 + #1283 매도")}
     targets.update(CANDS)
     print("▶ 기준선(상승 추세의 아무 봉) 측정")
     base = D.baseline_quality(_PS, _SPLIT)
@@ -206,6 +207,29 @@ def run_diagnose(args):
           "- 수익%는 모두 비용(수수료·매도세·슬리피지) 뺀 값, 신호 다음 봉 시가 매수",
           "- 기준선 = 일봉 60선 위 + 1시간 구름 위인 아무 봉(5봉마다)에서 샀을 때",
           f"- 같은 자리 중복을 막으려고 {D.SIG_GAP}봉 안의 신호는 하나로 셈", ""]
+    # ── 대조군: 같은 매도 규칙, 진입만 '상승 추세의 아무 봉' (시드 5개) ──
+    md += ["## 대조군 – 진입 조건이 의미가 있나?",
+           "후보의 매도 규칙은 그대로, 진입만 '일봉 60선 위 + 1시간 구름 위인 아무 봉'(봉마다 3% 확률)으로 바꿔 5번 돌림.",
+           "후보가 대조군보다 확실히 나아야 진입 조건이 쓸모 있음.", ""]
+    ctrl_items = []
+    for cname, ccfg in CANDS.items():
+        ctrl_items.append((f"{cname} (실제 진입)", ccfg))
+        for sd in range(1, 6):
+            ctrl_items.append((f"{cname} → 대조군 시드{sd}", dict(ccfg, entry="random", rand_seed=sd, rand_p=0.03)))
+    if ctrl_items:
+        print("▶ 대조군")
+        cdf = pd.DataFrame(run_batch(ctrl_items, args.workers))
+        order = {nm: i for i, (nm, _) in enumerate(ctrl_items)}
+        cdf = cdf.sort_values("name", key=lambda x: x.map(order))
+        md += [fmt_table(cdf, len(cdf)), ""]
+        for cname in CANDS:
+            real = cdf[cdf["name"] == f"{cname} (실제 진입)"].iloc[0]
+            ctr = cdf[cdf["name"].str.startswith(f"{cname} → 대조군")]
+            md.append(f"- {cname}: 실제 진입 평균 {real['전체_avg']:.2f}% / PF 학습 {real['학습_pf']:.2f}·검증 {real['검증_pf']:.2f}"
+                      f"  vs  대조군 평균 {ctr['전체_avg'].mean():.2f}% / PF 학습 {ctr['학습_pf'].mean():.2f}·검증 {ctr['검증_pf'].mean():.2f}"
+                      f" (대조군 5개 중 실제보다 전체 평균이 높은 것 {int((ctr['전체_avg'] >= real['전체_avg']).sum())}개)")
+        md.append("")
+
     for ti, (name, cfg) in enumerate(targets.items()):
         print(f"▶ 진단: {name}")
         df = D.entry_quality(_PS, cfg, _SPLIT)
@@ -279,7 +303,7 @@ def main():
     if args.mode in ("ofat", "all"):
         r = rank(pd.DataFrame(rows), args.min_trades)
         bases = []
-        for group in (["①", "②", "③", "④", "⑤"], ["⑥", "⑦", "⑧", "⑨"]):
+        for group in (["①", "②", "③", "④", "⑤"], ["⑥", "⑦", "⑧", "⑨"], ["⑩", "⑪", "⑫"]):
             sub = r[r["name"].str[0].isin(group)]
             if len(sub):
                 bases.append(sub.iloc[0]["name"])

@@ -188,7 +188,7 @@ def prepare(h1: pd.DataFrame, d1: pd.DataFrame) -> dict:
 
 # ───────────────────────── 설정 ─────────────────────────
 DEFAULT = dict(
-    entry="touch",         # touch(지지선 터치) / reclaim(속임수 이탈 후 복귀) / both
+    entry="touch",         # touch(터치) / reclaim(속임수 복귀) / both / breakout(1H 돌파) / random(대조군)
     htf="d_ma60",          # none / d_ma20 / d_ma60 / d_cloud / d_ma60+4h / d_ma20+4h / d_ma60+4h+cloud
     sup="spanA",           # spanA / kijun / cloudtop
     above_n=5, bull_cloud=True, kj_flat=False, touch_pct=1.0,
@@ -209,6 +209,12 @@ DEFAULT = dict(
     reclaim_n=6,           # 선행A 아래 종가가 이어진 봉 수 최대 (이 안에 복귀해야 함)
     max_depth=5.0,         # 선행A 대비 최저점 깊이 최대 %
     reclaim_stop="sweep",  # sweep(속임수 저점 아래) / sup(다시 지지선 아래 종가)
+    # ── 1시간봉 돌파 ──
+    brk_n=20,              # 직전 N봉 최고가 위 종가
+    brk_vol=0.0,           # 돌파봉 거래량 > 20봉 평균 × x (0=끔)
+    brk_stop="low",        # fixed(최대 손절%) / low(돌파봉 저가 아래) / ma20(20선 아래)
+    # ── 대조군 (아무 봉 진입) ──
+    rand_p=0.03, rand_seed=1,
     skip_first=True, skip_last=False,
     stop="sup",            # (터치) sup / divlow / fixed / atr
     max_stop=3.0,
@@ -241,10 +247,24 @@ PRESETS = {
     "⑧ 속임수 복귀+다이버": dict(DEFAULT, **_RECLAIM, div_mode="or", hist_up=True, vol_break_low=True),
     "⑨ 터치+복귀 둘 다": dict(DEFAULT, entry="both", div_type="both", max_stop=5.0, rsi_max=55.0,
                           vol_sig=1.0),
+    "⑩ 1H 돌파": dict(DEFAULT, entry="breakout", htf="d_ma60", bull_cloud=True, rsi_max=100.0, rsi_turn=False,
+                     hist_up=False, trig="none", skip_first=True, max_stop=3.0, div_mode="off",
+                     tp1="R", tp1_r=2.0, tp1_qty=50, fin="nearest", trail="ma20", time_stop=35),
+    "⑪ 1H 돌파+거래량": dict(DEFAULT, entry="breakout", htf="d_ma60", bull_cloud=True, rsi_max=100.0,
+                          rsi_turn=False, hist_up=False, trig="none", skip_first=True, max_stop=3.0,
+                          div_mode="off", brk_vol=2.0, tp1="R", tp1_r=2.0, tp1_qty=50, fin="nearest",
+                          trail="ma20", time_stop=35),
 }
+# 후보 #1283의 매도 구조 (손절 고정 2.5%, 4%에 절반, 나머지 일봉 120선)
+EXIT_1283 = dict(stop="fixed", max_stop=2.5, tp1="pct", tp1_r=3.0, tp1_qty=50, move_be=True, fin="d120",
+                 ex_bear=False, ex_4hob=False, ex_1hob=False, trail="off", time_stop=0)
+PRESETS["⑫ 1H 돌파 + #1283 매도"] = dict(PRESETS["⑪ 1H 돌파+거래량"], brk_stop="fixed", **EXIT_1283)
 
 SPACE = dict(
-    entry=["touch", "reclaim", "both"],
+    entry=["touch", "reclaim", "both", "breakout"],
+    brk_n=[10, 20, 35],
+    brk_vol=[0.0, 1.5, 2.0, 3.0],
+    brk_stop=["fixed", "low", "ma20"],
     htf=["none", "d_ma20", "d_ma60", "d_cloud", "d_ma60+4h", "d_ma20+4h"],
     sup=["spanA", "kijun", "cloudtop"],
     above_n=[3, 5, 8],
@@ -447,10 +467,34 @@ def build(P: dict, cfg: dict):
             else:
                 stop_r = hard
 
+        # ── C. 1시간봉 돌파 ──
+        Bk = np.zeros(n, bool)
+        stop_b = np.full(n, np.nan)
+        if entry == "breakout":
+            prior_hi = pd.Series(h).rolling(cfg["brk_n"], min_periods=cfg["brk_n"]).max().shift(1).values
+            Bk = (c > prior_hi) & (c > P["cloud_top"])
+            if cfg.get("brk_vol", 0) > 0:
+                Bk &= v > P["vol20"] * cfg["brk_vol"]
+            bs = cfg.get("brk_stop", "low")
+            if bs == "low":
+                stop_b = np.fmax(l * (1 - STOP_BUF / 100), hard)
+            elif bs == "ma20":
+                stop_b = np.fmax(P["ma20"] * (1 - STOP_BUF / 100), hard)
+            else:
+                stop_b = hard
+
+        # ── D. 대조군: 상승 추세(일봉 60선 위 + 1시간 구름 위)의 아무 봉 ──
+        X = np.zeros(n, bool)
+        if entry == "random":
+            seed = int(cfg.get("rand_seed", 1)) * 100003 + int(abs(np.nansum(c[:50])) % 1_000_003)
+            rng = np.random.default_rng(seed)
+            X = _nanb((P["d_close"] > P["d_ma60"]) & (c > P["cloud_top"])) & (rng.random(n) < cfg.get("rand_p", 0.03))
+
         T = _nanb(T & F)
         R = _nanb(R & F)
-        kind = np.where(R, 2, np.where(T, 1, 0))
-        ent_stop_calc = np.where(kind == 2, stop_r, stop_t)
+        Bk = _nanb(Bk & F)
+        kind = np.where(X, 3, np.where(Bk, 4, np.where(R, 2, np.where(T, 1, 0))))
+        ent_stop_calc = np.where(kind == 2, stop_r, np.where(kind == 4, stop_b, np.where(kind == 3, hard, stop_t)))
         # 터치+지지선 이탈 손절은 장중엔 하드스탑, 종가 이탈은 시뮬레이션에서 처리
         risk = c - ent_stop_calc
         ok = (kind > 0) & (risk > c * 0.003)
@@ -561,7 +605,7 @@ def simulate(P: dict, cfg: dict, start_i: int = 0, end_i: int | None = None):
         if rem > 0 and reason == "보유중":
             pnl += sell(c[end_i - 1], rem)
         trades.append((P["index"][e], P["index"][exit_j], pnl, exit_j - e + 1, reason,
-                       "복귀" if kind[s] == 2 else "터치"))
+                       {1: "터치", 2: "복귀", 3: "랜덤", 4: "돌파"}.get(int(kind[s]), "터치")))
         free_from = exit_j
     return trades
 
