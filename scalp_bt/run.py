@@ -33,6 +33,7 @@ for _k, _v in CANDS.items():
 
 _PS: list = []      # 종목별 사전계산 (fork로 공유)
 _SPLIT = None       # 학습/검증 경계 시각
+_VALUES: dict = {}  # 종목별 거래대금 (포트폴리오 우선순위)
 
 
 def _eval(item):
@@ -179,6 +180,10 @@ def write_report(all_df: pd.DataFrame, n_syms: int, split, min_trades: int, scal
           "## 진입 방식별 TOP 10",
           *sum([[f"### {lab}", fmt_table(r[r["cfg"].str.contains(f'"entry": "{key}"')], 10), ""]
                 for key, lab in (("touch", "터치"), ("reclaim", "속임수 복귀"), ("both", "둘 다"), ("breakout", "1H 돌파"))], []),
+          "## 🛡 안정권 순위 TOP 15 (학습·검증 중 낮은 PF 기준, 검증 거래 30건 이상, 평균 보유 3주 이하)",
+          fmt_table(r[(r["학습_n"] >= min_trades) & (r["검증_n"] >= 30) & (r["전체_hold"] <= 105)]
+                    .assign(_m=lambda x: np.minimum(x["학습_pf"], x["검증_pf"]))
+                    .sort_values(["_m", "전체_n"], ascending=False), 15), "",
           f"## ⚡ 단타 순위 TOP 15 (평균 보유 ≤ {scalp_hold:g}봉 ≈ {scalp_hold / 7:.0f}거래일)",
           fmt_table(r[(r["전체_hold"] <= scalp_hold) & (r["학습_n"] >= min_trades)], 15), "",
           f"### 단타 중 학습·검증 둘 다 PF>1.1",
@@ -267,10 +272,41 @@ def run_diagnose(args):
     print(text[:4000])
 
 
+def run_portfolio(args):
+    import portfolio as PF
+    targets = dict(CANDS)
+    results, best = [], None
+    for name, cfg in targets.items():
+        print(f"▶ 포트폴리오: {name}")
+        trades, closes = PF.collect(_PS, cfg, _VALUES)
+        for n in (3, 5, 8, 10):
+            res = PF.run(trades, closes, n, _SPLIT.tz_convert(data.TZ))
+            if res is None:
+                continue
+            o, eq, monthly = res
+            results.append((f"{name} · {n}종목", o))
+            key = min(o.get("학습구간수익", -1e9), o.get("검증구간수익", -1e9)) / max(abs(o["MDD"]), 1)
+            if best is None or key > best[0]:
+                best = (key, f"{name} · {n}종목", monthly, eq)
+    stamp = datetime.now().strftime("%Y%m%d_%H%M")
+    header = [f"# 포트폴리오 시뮬레이션 ({stamp})", "",
+              f"- 시작 자금 {PF.CAPITAL:,}원, 종목 {len(_PS)}개, 학습/검증 경계 {_SPLIT.tz_convert(data.TZ):%Y-%m-%d}",
+              "- 동시 보유 최대 N종목, 진입 시 평가금액÷N 투입, 같은 시각 신호는 거래대금 큰 종목 우선, 자리 없으면 건너뜀",
+              "- 매일 종가로 평가한 MDD. 비용(수수료·매도세·슬리피지) 포함. 추가 입금 없음",
+              "- 연환산·총수익률은 전체 기간, 학습/검증 구간 수익은 각 구간 시작 대비", ""]
+    text = PF.report(results, best[1] if best else "-", best[2] if best else pd.Series(dtype=float), header)
+    RES.mkdir(exist_ok=True)
+    (RES / f"portfolio_{stamp}.md").write_text(text, encoding="utf-8")
+    (RES / "portfolio_latest.md").write_text(text, encoding="utf-8")
+    if best:
+        best[3].to_csv(RES / "portfolio_best_equity.csv", encoding="utf-8-sig")
+    print(text[:3000])
+
+
 def main():
     global _PS, _SPLIT
     ap = argparse.ArgumentParser()
-    ap.add_argument("--mode", default="all", choices=["presets", "ofat", "random", "all", "diagnose", "daily"])
+    ap.add_argument("--mode", default="all", choices=["presets", "ofat", "random", "all", "diagnose", "daily", "portfolio"])
     ap.add_argument("--scalp-hold", type=float, default=14, help="단타 순위: 평균 보유 봉 수 상한 (1시간봉 7개≈1일)")
     ap.add_argument("--n-exit", type=int, default=300, help="진단: 매도 규칙 변형 개수")
     ap.add_argument("--n-random", type=int, default=1500)
@@ -303,6 +339,7 @@ def main():
             print(f"  - {sym} {name}: 거래대금 {value / 1e8:.0f}억 < 기준, 제외 (데이터는 저장)")
             continue
         _PS.append((f"{code} {name}", E.prepare(h1, d1)))
+        _VALUES[f"{code} {name}"] = value
         print(f"  ✓ {sym} {name}: 1시간봉 {len(h1)}개, 거래대금 {value / 1e8:.0f}억")
     print(f"사용 종목 {len(_PS)}개 / 거래대금 미달 제외 {skipped}개")
     if not _PS:
@@ -312,6 +349,9 @@ def main():
 
     if args.mode == "diagnose":
         run_diagnose(args)
+        return
+    if args.mode == "portfolio":
+        run_portfolio(args)
         return
     if args.mode == "daily":
         import forward
@@ -346,6 +386,8 @@ def main():
             rows += run_batch(items, args.workers)
 
     write_report(pd.DataFrame(rows), len(_PS), _SPLIT.tz_convert(data.TZ), args.min_trades, args.scalp_hold)
+    if args.mode == "all":
+        run_portfolio(args)
 
 
 if __name__ == "__main__":
