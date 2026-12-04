@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "presets / ofat / random / all"
+        description: "all / presets / ofat / random / diagnose / daily"
         default: "all"
       n_random:
         description: "랜덤 조합 개수"
@@ -13,11 +13,11 @@ on:
         description: "학습 구간 최소 거래 수"
         default: "30"
       entry:
-        description: "랜덤 탐색 진입 방식 고정: all / touch / reclaim / both"
+        description: "랜덤 탐색 진입 방식: all / touch / reclaim / both / breakout"
         default: "all"
-  # 매주 토요일 21:00(한국시간) 자동 실행 – 원치 않으면 아래 두 줄 삭제
   schedule:
-    - cron: "0 12 * * 6"
+    - cron: "40 7 * * 1-5"   # 평일 16:40(한국): 데이터 쌓기 + 전진 기록(daily)
+    - cron: "0 12 * * 6"     # 토요일 21:00(한국): 전체 백테스트(all)
 
 permissions:
   contents: write
@@ -42,11 +42,16 @@ jobs:
       - name: 설치
         run: pip install -r scalp_bt/requirements.txt
 
-      - name: 백테스트 실행
+      - name: 실행
         working-directory: scalp_bt
         run: |
+          MODE="${{ github.event.inputs.mode || 'all' }}"
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            if [ "${{ github.event.schedule }}" = "40 7 * * 1-5" ]; then MODE=daily; else MODE=all; fi
+          fi
+          echo "모드: $MODE"
           python run.py \
-            --mode "${{ github.event.inputs.mode || 'all' }}" \
+            --mode "$MODE" \
             --n-random "${{ github.event.inputs.n_random || '1500' }}" \
             --min-trades "${{ github.event.inputs.min_trades || '30' }}" \
             --entry "${{ github.event.inputs.entry || 'all' }}"
@@ -57,11 +62,13 @@ jobs:
           name: scalp-backtest-results
           path: scalp_bt/results/
 
-      - name: 결과 커밋
+      - name: 결과·데이터 커밋
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add scalp_bt/results/
-          git commit -m "단타 백테스트 결과 $(date +'%Y-%m-%d %H:%M')" || echo "변경 없음"
-          git pull --rebase origin "${GITHUB_REF_NAME}" || true
-          git push || echo "푸시 실패 – 아티팩트에서 결과 확인"
+          git add scalp_bt/results/ scalp_bt/data_store/ || true
+          git commit -m "단타 백테스트 $(date +'%Y-%m-%d %H:%M')" || echo "변경 없음"
+          for i in 1 2 3; do
+            git pull --rebase origin "${GITHUB_REF_NAME}" && git push && break
+            sleep 5
+          done
