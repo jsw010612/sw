@@ -1,0 +1,63 @@
+name: 단타 백테스트 (1시간봉 구름 눌림목)
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "presets / ofat / random / all"
+        default: "all"
+      n_random:
+        description: "랜덤 조합 개수"
+        default: "1500"
+      min_trades:
+        description: "학습 구간 최소 거래 수"
+        default: "30"
+  # 매주 토요일 21:00(한국시간) 자동 실행 – 원치 않으면 아래 두 줄 삭제
+  schedule:
+    - cron: "0 12 * * 6"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: scalp-backtest
+  cancel-in-progress: false
+
+jobs:
+  backtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: scalp_bt/requirements.txt
+
+      - name: 설치
+        run: pip install -r scalp_bt/requirements.txt
+
+      - name: 백테스트 실행
+        working-directory: scalp_bt
+        run: |
+          python run.py \
+            --mode "${{ github.event.inputs.mode || 'all' }}" \
+            --n-random "${{ github.event.inputs.n_random || '1500' }}" \
+            --min-trades "${{ github.event.inputs.min_trades || '30' }}"
+
+      - name: 결과 파일 보관 (Actions 아티팩트)
+        uses: actions/upload-artifact@v4
+        with:
+          name: scalp-backtest-results
+          path: scalp_bt/results/
+
+      - name: 결과 커밋
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add scalp_bt/results/
+          git commit -m "단타 백테스트 결과 $(date +'%Y-%m-%d %H:%M')" || echo "변경 없음"
+          git pull --rebase origin "${GITHUB_REF_NAME}" || true
+          git push || echo "푸시 실패 – 아티팩트에서 결과 확인"
