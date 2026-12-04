@@ -174,6 +174,24 @@ def prepare(h1: pd.DataFrame, d1: pd.DataFrame, idx_d: pd.DataFrame | None = Non
         for col in ("m_close", "m_ma20", "m_ma60"):
             P[col] = np.full(n, np.nan)
 
+    # ── 상대강도: 종목 20일 수익률 − 지수 20일 수익률 (전날 기준, %) / 일봉 20선 이격도 ──
+    dret = dc / dc.shift(20) - 1
+    if idx_d is not None and len(idx_d) > 25:
+        ic2 = idx_d["close"].astype(float)
+        iret = (ic2 / ic2.shift(20) - 1)
+        iret.index = pd.to_datetime([t.date() for t in iret.index])
+        iret = iret[~iret.index.duplicated(keep="last")]
+        dkey = pd.to_datetime([t.date() for t in d.index])
+        iret_d = pd.Series(iret.reindex(dkey, method="ffill").values, index=d.index)
+    else:
+        iret_d = pd.Series(0.0, index=d.index)
+    extra = pd.DataFrame({"rs20": (dret - iret_d) * 100,
+                          "d_ext": (dc / sma(dc, 20) - 1) * 100}, index=d.index).shift(1)
+    extra.index = pd.to_datetime([t.date() for t in extra.index])
+    extra = extra[~extra.index.duplicated(keep="last")].sort_index()
+    me = pd.merge_asof(keys, extra.reset_index().rename(columns={"index": "k"}), on="k", direction="backward")
+    P["rs20"], P["d_ext"] = me["rs20"].values, me["d_ext"].values
+
     # ── 4시간봉 (09~13시, 13~15:30) 직전 완성값 ──
     bucket = pd.Series([f"{t.date()}_{int(t.hour >= 13)}" for t in h1.index], index=h1.index)
     codes, uniq = pd.factorize(bucket)
@@ -227,6 +245,12 @@ DEFAULT = dict(
     brk_n=20,              # 직전 N봉 최고가 위 종가
     brk_vol=0.0,           # 돌파봉 거래량 > 20봉 평균 × x (0=끔)
     brk_stop="low",        # fixed(최대 손절%) / low(돌파봉 저가 아래) / ma20(20선 아래)
+    # ── 승률 개선 필터 (0 = 끔) ──
+    rs_min=None,           # 상대강도: 20일 수익률이 지수보다 x%p 이상 높을 때만 (None=끔)
+    ext_max=0.0,           # 과열 제외: 1시간 20선 대비 x% 넘게 위면 안 삼
+    d_ext_max=0.0,         # 과열 제외: 일봉 20선 대비 x% 넘게 위면 안 삼
+    base_tight=0.0,        # (돌파) 돌파 전 N봉 가격 폭이 x% 이하일 때만 (박스권 돌파)
+    close_pos=0.0,         # 신호봉 종가가 봉 범위의 위쪽 x 이상 (0.7 = 위 30% 안에서 마감)
     # ── 대조군 (아무 봉 진입) ──
     rand_p=0.03, rand_seed=1,
     skip_first=True, skip_last=False,
@@ -277,6 +301,11 @@ PRESETS["⑫ 1H 돌파 + #1283 매도"] = dict(PRESETS["⑪ 1H 돌파+거래량"
 SPACE = dict(
     entry=["touch", "reclaim", "both", "breakout"],
     mkt=["off", "ma20", "ma60", "both", "either"],
+    rs_min=[None, 0.0, 5.0, 10.0],
+    ext_max=[0.0, 3.0, 5.0, 8.0],
+    d_ext_max=[0.0, 10.0, 15.0, 25.0],
+    base_tight=[0.0, 6.0, 10.0, 15.0],
+    close_pos=[0.0, 0.5, 0.7],
     brk_n=[10, 20, 35],
     brk_vol=[0.0, 1.5, 2.0, 3.0],
     brk_stop=["fixed", "low", "ma20"],
@@ -381,6 +410,15 @@ def build(P: dict, cfg: dict):
             ok20 = np.where(np.isnan(P["m_ma20"]), True, mc_ > P["m_ma20"])
             ok60 = np.where(np.isnan(P["m_ma60"]), True, mc_ > P["m_ma60"])
             F &= {"ma20": ok20, "ma60": ok60, "both": ok20 & ok60, "either": ok20 | ok60}[mk]
+        if cfg.get("rs_min") is not None:
+            F &= np.where(np.isnan(P["rs20"]), False, P["rs20"] >= cfg["rs_min"])
+        if cfg.get("ext_max", 0) > 0:
+            F &= (c / P["ma20"] - 1) * 100 <= cfg["ext_max"]
+        if cfg.get("d_ext_max", 0) > 0:
+            F &= np.where(np.isnan(P["d_ext"]), True, P["d_ext"] <= cfg["d_ext_max"])
+        if cfg.get("close_pos", 0) > 0:
+            rng_ = h - l
+            F &= np.where(rng_ > 0, (c - l) / np.where(rng_ > 0, rng_, 1) >= cfg["close_pos"], True)
         if cfg["bull_cloud"]:
             F &= spanA > spanB
         if cfg.get("min_cloud", 0) > 0:
@@ -494,6 +532,9 @@ def build(P: dict, cfg: dict):
         if entry == "breakout":
             prior_hi = pd.Series(h).rolling(cfg["brk_n"], min_periods=cfg["brk_n"]).max().shift(1).values
             Bk = (c > prior_hi) & (c > P["cloud_top"])
+            if cfg.get("base_tight", 0) > 0:
+                prior_lo = pd.Series(l).rolling(cfg["brk_n"], min_periods=cfg["brk_n"]).min().shift(1).values
+                Bk &= (prior_hi / prior_lo - 1) * 100 <= cfg["base_tight"]
             if cfg.get("brk_vol", 0) > 0:
                 Bk &= v > P["vol20"] * cfg["brk_vol"]
             bs = cfg.get("brk_stop", "low")
@@ -634,7 +675,7 @@ def simulate(P: dict, cfg: dict, start_i: int = 0, end_i: int | None = None):
 # ───────────────────────── 성과 지표 ─────────────────────────
 def stats(trades, size=0.30):
     if not trades:
-        return dict(n=0, win=0.0, avg=0.0, pf=0.0, total=0.0, mdd=0.0, hold=0.0, score=-99.0)
+        return dict(n=0, win=0.0, avg=0.0, pf=0.0, total=0.0, mdd=0.0, hold=0.0, score=-99.0, payoff=0.0)
     tr = sorted(trades, key=lambda t: t[1])
     r = np.array([t[2] for t in tr])
     pos, neg = r[r > 0].sum(), -r[r < 0].sum()
@@ -643,7 +684,10 @@ def stats(trades, size=0.30):
     mdd = ((eq - peak) / peak).min()
     sd = r.std(ddof=1) if len(r) > 1 else 0
     score = (r.mean() / sd * np.sqrt(len(r))) if sd > 0 else 0.0
+    aw = r[r > 0].mean() if (r > 0).any() else 0.0
+    al = -r[r <= 0].mean() if (r <= 0).any() else 0.0
     return dict(
+        payoff=float(aw / al) if al > 0 else 0.0,
         n=len(r), win=float((r > 0).mean() * 100), avg=float(r.mean() * 100),
         pf=float(pos / neg) if neg > 0 else float("inf") if pos > 0 else 0.0,
         total=float((eq[-1] - 1) * 100), mdd=float(mdd * 100),

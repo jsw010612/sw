@@ -111,6 +111,9 @@ def run(trades, closes, max_pos: int, split=None, capital: float = CAPITAL):
         연환산=((final / capital) ** (1 / years) - 1) * 100, MDD=mdd * 100,
         거래수=len(tk), 월평균거래=len(tk) / months, 승률=(r > 0).mean() * 100 if len(r) else 0,
         평균수익=r.mean() * 100 if len(r) else 0,
+        손익비=(r[r > 0].mean() / -r[r <= 0].mean()) if (r > 0).any() and (r <= 0).any() else 0,
+        평균이익=r[r > 0].mean() * 100 if (r > 0).any() else 0,
+        평균손실=r[r <= 0].mean() * 100 if (r <= 0).any() else 0,
         평균보유일=np.mean([(t["t_out"] - t["t_in"]).days for t in tk]) if tk else 0,
         자금사용률=(eq["positions"] / max_pos).mean() * 100,
         플러스월비율=(monthly > 0).mean() * 100 if len(monthly) else 0,
@@ -122,8 +125,12 @@ def run(trades, closes, max_pos: int, split=None, capital: float = CAPITAL):
         a, b = eq[eq.index < sd], eq[eq.index >= sd]
         if len(a) > 1:
             out["학습구간수익"] = (a["equity"].iloc[-1] / a["equity"].iloc[0] - 1) * 100
+            ya = max((a.index[-1] - a.index[0]).days / 365.25, 0.1)
+            out["학습연환산"] = ((a["equity"].iloc[-1] / a["equity"].iloc[0]) ** (1 / ya) - 1) * 100
         if len(b) > 1:
             out["검증구간수익"] = (b["equity"].iloc[-1] / b["equity"].iloc[0] - 1) * 100
+            yb = max((b.index[-1] - b.index[0]).days / 365.25, 0.1)
+            out["검증연환산"] = ((b["equity"].iloc[-1] / b["equity"].iloc[0]) ** (1 / yb) - 1) * 100
             pb = b["equity"].cummax()
             out["검증MDD"] = ((b["equity"] - pb) / pb).min() * 100
     return out, eq, monthly
@@ -131,7 +138,7 @@ def run(trades, closes, max_pos: int, split=None, capital: float = CAPITAL):
 
 def report(results: list[tuple[str, dict]], best_name: str, best_monthly: pd.Series, header: list[str]) -> str:
     cols = ["최대보유", "총수익률", "연환산", "MDD", "학습구간수익", "검증구간수익", "검증MDD", "거래수", "월평균거래",
-            "승률", "평균수익", "평균보유일", "자금사용률", "플러스월비율", "최악의달"]
+            "승률", "손익비", "평균수익", "평균보유일", "자금사용률", "플러스월비율", "최악의달"]
     md = header + ["| 후보 | " + " | ".join(cols) + " |", "|" + "---|" * (len(cols) + 1)]
     for name, o in results:
         vals = []

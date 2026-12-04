@@ -275,6 +275,93 @@ def run_diagnose(args):
     print(text[:4000])
 
 
+PS_KEYS = ["mkt", "htf", "bull_cloud", "rs_min", "ext_max", "d_ext_max", "base_tight", "close_pos",
+           "brk_n", "brk_vol", "brk_stop", "vol_sig", "trig", "skip_first",
+           "max_stop", "tp1", "tp1_r", "tp1_qty", "fin", "trail", "time_stop"]
+
+
+def _pf_eval(item):
+    import portfolio as PF
+    name, cfg, max_pos = item
+    trades, closes = PF.collect(_PS, cfg, _VALUES)
+    res = PF.run(trades, closes, max_pos, _SPLIT.tz_convert(data.TZ))
+    if res is None:
+        return name, cfg, None
+    return name, cfg, res[0]
+
+
+def run_psearch(args):
+    """계좌(포트폴리오) 결과로 직접 탐색: 메인 후보 기준 한 가지씩 바꾸기 + 무작위 조합."""
+    base_name = next(iter(CANDS))
+    base = CANDS[base_name]
+    rng = random.Random(args.seed)
+    items = [(f"기준: {base_name}", base, args.max_pos)]
+    for k in PS_KEYS:
+        for v in E.SPACE[k]:
+            if base.get(k) != v:
+                items.append((f"기준 → {k}={v}", dict(base, **{k: v}), args.max_pos))
+    seen = set()
+    while len(seen) < args.n_psearch:
+        cfg = dict(base)
+        for k in rng.sample(PS_KEYS, rng.randint(2, 6)):      # 2~6개 조건을 동시에 바꿈
+            cfg[k] = rng.choice(E.SPACE[k])
+        key = json.dumps({k: cfg[k] for k in PS_KEYS}, sort_keys=True)
+        if key in seen:
+            continue
+        seen.add(key)
+        diff = ", ".join(f"{k}={cfg[k]}" for k in PS_KEYS if cfg[k] != base.get(k))
+        items.append((f"조합#{len(seen)}: {diff}", cfg, args.max_pos))
+    print(f"▶ 계좌 기준 탐색 {len(items)}개 (동시 {args.max_pos}종목)")
+    t0 = time.time()
+    out = []
+    with mp.get_context("fork").Pool(args.workers) as pool:
+        for i, r in enumerate(pool.imap_unordered(_pf_eval, items, chunksize=2), 1):
+            out.append(r)
+            if i % 25 == 0:
+                print(f"  {i}/{len(items)} ({time.time() - t0:.0f}s)")
+    rows = []
+    for name, cfg, o in out:
+        if o is None:
+            continue
+        a, b = o.get("학습연환산", np.nan), o.get("검증연환산", np.nan)
+        score = min(a, b) / max(abs(o["MDD"]), 5.0) if not (np.isnan(a) or np.isnan(b)) else -99
+        rows.append(dict(조합=name, 점수=score, 연환산=o["연환산"], MDD=o["MDD"], 학습연환산=a, 검증연환산=b,
+                         검증MDD=o.get("검증MDD", np.nan), 승률=o["승률"], 손익비=o["손익비"], 평균이익=o["평균이익"],
+                         평균손실=o["평균손실"], 월평균거래=o["월평균거래"], 평균보유일=o["평균보유일"],
+                         플러스월비율=o["플러스월비율"], 최악의달=o["최악의달"], cfg=json.dumps(cfg, ensure_ascii=False)))
+    df = pd.DataFrame(rows).sort_values("점수", ascending=False)
+    cols = ["조합", "점수", "연환산", "MDD", "학습연환산", "검증연환산", "검증MDD", "승률", "손익비", "평균이익", "평균손실",
+            "월평균거래", "평균보유일", "플러스월비율", "최악의달"]
+
+    def tbl(d, n):
+        lines = ["| " + " | ".join(cols) + " |", "|" + "---|" * len(cols)]
+        for _, r in d.head(n).iterrows():
+            lines.append("| " + " | ".join(str(r[c]) if c == "조합" else f"{r[c]:.2f}" for c in cols) + " |")
+        return "\n".join(lines)
+
+    stamp = datetime.now().strftime("%Y%m%d_%H%M")
+    basef = df[df["조합"].str.startswith("기준:")]
+    md = [f"# 계좌 기준 탐색 – 승률 올리기 ({stamp})", "",
+          f"- 1,500만 원, 동시 {args.max_pos}종목, 종목 {len(_PS)}개, 학습/검증 경계 {_SPLIT.tz_convert(data.TZ):%Y-%m-%d}",
+          f"- 점수 = min(학습 연환산, 검증 연환산) ÷ |MDD| (두 구간 다 좋고 낙폭 작을수록 높음)",
+          f"- 손익비 = 평균 이익 ÷ 평균 손실 (거래당, 비용 포함)", "",
+          "## 기준 (지금 메인 후보)", tbl(basef, 1), "",
+          f"## 승률 {args.min_win:g}% 이상 중 TOP 20", tbl(df[df["승률"] >= args.min_win], 20), "",
+          f"## 승률 {args.min_win:g}% 이상 + 손익비가 기준의 80% 이상 TOP 10",
+          tbl(df[(df["승률"] >= args.min_win) & (df["손익비"] >= (basef["손익비"].iloc[0] * 0.8 if len(basef) else 0))], 10), "",
+          "## 전체 TOP 20 (승률 무관)", tbl(df, 20), "",
+          "## 조건 하나만 바꿨을 때 (승률·손익비 변화 보기)", tbl(df[df["조합"].str.startswith("기준 →")].sort_values("승률", ascending=False), 40)]
+    text = "\n".join(md)
+    RES.mkdir(exist_ok=True)
+    (RES / f"psearch_{stamp}.md").write_text(text, encoding="utf-8")
+    (RES / "psearch_latest.md").write_text(text, encoding="utf-8")
+    top = df[df["승률"] >= args.min_win].head(5)
+    (RES / "psearch_best.json").write_text(json.dumps({r["조합"]: json.loads(r["cfg"]) for _, r in top.iterrows()},
+                                                      ensure_ascii=False, indent=1), encoding="utf-8")
+    df.drop(columns=["cfg"]).to_csv(RES / f"psearch_{stamp}.csv", index=False, encoding="utf-8-sig")
+    print(text[:3000])
+
+
 def run_portfolio(args):
     import portfolio as PF
     targets = {}
@@ -312,7 +399,10 @@ def run_portfolio(args):
 def main():
     global _PS, _SPLIT
     ap = argparse.ArgumentParser()
-    ap.add_argument("--mode", default="all", choices=["presets", "ofat", "random", "all", "diagnose", "daily", "portfolio"])
+    ap.add_argument("--mode", default="all", choices=["presets", "ofat", "random", "all", "diagnose", "daily", "portfolio", "psearch"])
+    ap.add_argument("--min-win", type=float, default=35.0, help="psearch: 계좌 승률 하한(%%)")
+    ap.add_argument("--n-psearch", type=int, default=400, help="psearch: 랜덤 조합 개수")
+    ap.add_argument("--max-pos", type=int, default=10, help="psearch: 동시 보유 종목 수")
     ap.add_argument("--scalp-hold", type=float, default=14, help="단타 순위: 평균 보유 봉 수 상한 (1시간봉 7개≈1일)")
     ap.add_argument("--n-exit", type=int, default=300, help="진단: 매도 규칙 변형 개수")
     ap.add_argument("--n-random", type=int, default=1500)
@@ -363,6 +453,9 @@ def main():
 
     if args.mode == "diagnose":
         run_diagnose(args)
+        return
+    if args.mode == "psearch":
+        run_psearch(args)
         return
     if args.mode == "portfolio":
         run_portfolio(args)
