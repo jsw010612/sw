@@ -274,7 +274,10 @@ def main():
     ap.add_argument("--scalp-hold", type=float, default=14, help="단타 순위: 평균 보유 봉 수 상한 (1시간봉 7개≈1일)")
     ap.add_argument("--n-exit", type=int, default=300, help="진단: 매도 규칙 변형 개수")
     ap.add_argument("--n-random", type=int, default=1500)
-    ap.add_argument("--universe", default=str(ROOT / "universe.txt"))
+    ap.add_argument("--universe", default="scanner:200",
+                    help="scanner:N = 스캐너 종목목록 시총 상위 N개 (+universe.txt), 또는 텍스트 파일 경로")
+    ap.add_argument("--min-value", type=float, default=2e9,
+                    help="최근 60일 하루 거래대금 중앙값 하한(원). 거래 적은 종목 제외 (기본 20억)")
     ap.add_argument("--split", type=float, default=0.7)
     ap.add_argument("--min-trades", type=int, default=30)
     ap.add_argument("--seed", type=int, default=42)
@@ -286,13 +289,22 @@ def main():
 
     uni = data.read_universe(args.universe)
     print(f"종목 {len(uni)}개 데이터 받는 중...")
-    for code, name in uni:
-        h1, d1, sym = data.load(code)
+    skipped = 0
+    for code, name, hint in uni:
+        h1, d1, sym = data.load(code, sym_hint=hint)
+        time.sleep(0.2)
         if h1 is None:
             print(f"  ✗ {code} {name}: 데이터 없음")
             continue
+        tail = d1.tail(60)
+        value = float((tail["close"] * tail["volume"]).median()) if len(tail) else 0.0
+        if value < args.min_value:
+            skipped += 1
+            print(f"  - {sym} {name}: 거래대금 {value / 1e8:.0f}억 < 기준, 제외 (데이터는 저장)")
+            continue
         _PS.append((f"{code} {name}", E.prepare(h1, d1)))
-        print(f"  ✓ {sym} {name}: 1시간봉 {len(h1)}개")
+        print(f"  ✓ {sym} {name}: 1시간봉 {len(h1)}개, 거래대금 {value / 1e8:.0f}억")
+    print(f"사용 종목 {len(_PS)}개 / 거래대금 미달 제외 {skipped}개")
     if not _PS:
         raise SystemExit("데이터를 하나도 못 받았습니다.")
     times = np.sort(np.concatenate([P["index"].values for _, P in _PS]))

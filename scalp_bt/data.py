@@ -66,11 +66,11 @@ def _merge(old: pd.DataFrame, new: pd.DataFrame) -> pd.DataFrame:
     return df[~df.index.duplicated(keep="last")].sort_index()   # 겹치는 봉은 새로 받은 값 우선
 
 
-def load(code: str, download: bool = True):
+def load(code: str, download: bool = True, sym_hint: str | None = None):
     """반환: (1시간봉, 일봉, 심볼) 또는 (None, None, None)."""
     f1, fd, fs = STORE / f"{code}_1h.csv", STORE / f"{code}_1d.csv", STORE / f"{code}.sym"
     h_old, d_old = _read_store(f1), _read_store(fd)
-    sym = fs.read_text().strip() if fs.exists() else None
+    sym = fs.read_text().strip() if fs.exists() else sym_hint
     if download:
         tries = [sym] if sym else [code + ".KS", code + ".KQ"]
         for s in tries:
@@ -92,7 +92,28 @@ def load(code: str, download: bool = True):
     return h_old, d_old, sym
 
 
-def read_universe(path: Path):
+def read_universe(path):
+    """'scanner:N' → 스캐너가 저장한 state/universe.json 의 앞에서 N개(시총 큰 순, ETF·스팩 제외)
+    그 외 → 텍스트 파일 (코드 이름)"""
+    p = str(path)
+    if p.startswith("scanner:"):
+        import json
+        n = int(p.split(":")[1])
+        uj = Path(__file__).resolve().parent.parent / "state" / "universe.json"
+        if not uj.exists():
+            print("state/universe.json 없음 → universe.txt 사용")
+            return [(c, nm, None) for c, nm in _read_txt(Path(__file__).parent / "universe.txt")]
+        items = json.loads(uj.read_text(encoding="utf-8"))
+        out = [(it["c"], it.get("n", it["c"]), it["c"] + "." + it.get("m", "KS")) for it in items[:n]]
+        extra = Path(__file__).parent / "universe.txt"      # universe.txt 종목도 항상 포함
+        if extra.exists():
+            have = {c for c, *_ in out}
+            out += [(c, nm, None) for c, nm in _read_txt(extra) if c not in have]
+        return out
+    return [(c, nm, None) for c, nm in _read_txt(path)]
+
+
+def _read_txt(path):
     out = []
     for line in Path(path).read_text(encoding="utf-8").splitlines():
         line = line.split("#")[0].strip()
