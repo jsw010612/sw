@@ -1,0 +1,224 @@
+"""1시간봉 구름 눌림목 단타 – 조합 백테스트 실행기.
+
+모드
+  presets : 추천 프리셋 5개
+  ofat    : 가장 좋은 프리셋에서 조건을 하나씩만 바꿔 보기
+  random  : 조건 공간에서 무작위 조합 N개
+  all     : presets → ofat → random → 상위 조합 다듬기(refine)
+
+과적합 확인: 기간을 앞 70%(학습) / 뒤 30%(검증)로 나눠, 순위는 학습 구간으로만 매기고 검증 성적을 옆에 표시.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import multiprocessing as mp
+import random
+import time
+from datetime import datetime
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+import data
+import engine as E
+
+ROOT = Path(__file__).parent
+RES = ROOT / "results"
+
+_PS: list = []      # 종목별 사전계산 (fork로 공유)
+_SPLIT = None       # 학습/검증 경계 시각
+
+
+def _eval(item):
+    name, cfg = item
+    tr_tr, tr_te = [], []
+    sym_pos = 0
+    sym_n = 0
+    for label, P in _PS:
+        k = int(np.searchsorted(P["index"].values, np.datetime64(_SPLIT.tz_convert("UTC").tz_localize(None))))
+        a = E.simulate(P, cfg, 0, k)
+        b = E.simulate(P, cfg, k, P["n"])
+        tr_tr += a
+        tr_te += b
+        if a or b:
+            sym_n += 1
+            if sum(t[2] for t in a + b) > 0:
+                sym_pos += 1
+    s_tr, s_te, s_all = E.stats(tr_tr), E.stats(tr_te), E.stats(tr_tr + tr_te)
+    reasons = pd.Series([t[4] for t in tr_tr + tr_te]).value_counts().to_dict() if (tr_tr or tr_te) else {}
+    row = dict(name=name, **{f"학습_{k}": v for k, v in s_tr.items()}, **{f"검증_{k}": v for k, v in s_te.items()},
+               **{f"전체_{k}": v for k, v in s_all.items()},
+               수익종목비율=round(sym_pos / sym_n * 100, 1) if sym_n else 0.0, 거래종목수=sym_n,
+               청산사유=json.dumps(reasons, ensure_ascii=False), cfg=json.dumps(cfg, ensure_ascii=False))
+    return row
+
+
+def run_batch(items, workers):
+    t0 = time.time()
+    if workers > 1:
+        with mp.get_context("fork").Pool(workers) as pool:
+            rows = []
+            for i, r in enumerate(pool.imap_unordered(_eval, items, chunksize=4), 1):
+                rows.append(r)
+                if i % 50 == 0:
+                    print(f"  {i}/{len(items)} ({time.time() - t0:.0f}s)")
+    else:
+        rows = [_eval(x) for x in items]
+    print(f"  완료 {len(items)}개, {time.time() - t0:.0f}s")
+    return rows
+
+
+def rank(df: pd.DataFrame, min_trades: int) -> pd.DataFrame:
+    d = df.copy()
+    d["순위점수"] = np.where(d["학습_n"] >= min_trades, d["학습_score"], -99)
+    return d.sort_values("순위점수", ascending=False)
+
+
+def ofat_items(base: dict, tag: str):
+    items = []
+    for key, vals in E.SPACE.items():
+        for v in vals:
+            if base.get(key) == v:
+                continue
+            items.append((f"{tag} → {key}={v}", dict(base, **{key: v})))
+    return items
+
+
+def random_items(n: int, seed: int):
+    rng = random.Random(seed)
+    seen, items = set(), []
+    tries = 0
+    while len(items) < n and tries < n * 20:
+        tries += 1
+        cfg = dict(E.DEFAULT)
+        for k, vals in E.SPACE.items():
+            cfg[k] = rng.choice(vals)
+        key = json.dumps(cfg, sort_keys=True)
+        if key in seen:
+            continue
+        seen.add(key)
+        items.append((f"랜덤#{len(items) + 1}", cfg))
+    return items
+
+
+# ───────────────────────── 파인 스크립트 설정으로 바꿔 보여주기 ─────────────────────────
+def to_pine(cfg: dict) -> list[str]:
+    htf = cfg["htf"]
+    ma = {"off": "(이평 겹침 끔)", "60or120": "60 또는 120", "both": "60과 120 모두", "60": "60만", "120": "120만",
+          "any3": "20·60·120 중 하나"}
+    div = {"off": "끄기", "rsi": "RSI", "ppo": "PPO 히스토그램", "or": "RSI 또는 PPO", "and": "RSI 그리고 PPO"}
+    return [
+        f"- 일봉 종가 > 일봉 이평: {'켬 (' + ('20' if 'd_ma20' in htf else '60') + ')' if ('d_ma' in htf) else '끔'}",
+        f"- 일봉 구름 상단 위: {'켬' if 'cloud' in htf else '끔'} / 4시간 60선 위: {'켬' if '4h' in htf else '끔'}",
+        f"- 지지선 종류: {dict(spanA='선행A', kijun='기준선', cloudtop='구름 상단')[cfg['sup']]}, 안착 봉 수 {cfg['above_n']}, "
+        f"양운 {'켬' if cfg['bull_cloud'] else '끔'}, 기준선 하락 아님 {'켬' if cfg['kj_flat'] else '끔'}, 터치 {cfg['touch_pct']}%",
+        f"- 이평 겹침: {ma[cfg['ma_conf']]} / 거리 {cfg['ma_conf_pct']}% / 정배열 {'켬' if cfg['ma_align'] else '끔'}",
+        f"- 다이버전스: {div[cfg['div_mode']]} / {'히든만' if cfg['div_type'] == 'hidden' else '히든+일반'}",
+        f"- RSI 상한 {cfg['rsi_max']:g}, RSI 고개 듦 {'켬' if cfg['rsi_turn'] else '끔'}, 히스토 상승 {'켬' if cfg['hist_up'] else '끔'}, "
+        f"신호봉 { {'none': '없음', 'bull': '양봉', 'break': '전봉 고가 돌파'}[cfg['trig']] }, "
+        f"거래량 감소 {'켬' if cfg['vol_dry'] else '끔'}, 09시 제외 {'켬' if cfg['skip_first'] else '끔'}",
+        f"- 손절: {dict(sup='지지선 종가 이탈', divlow='다이버전스 저점', fixed='고정 %', atr='ATR')[cfg['stop']]}, 최대 {cfg['max_stop']}%",
+        f"- 1차 익절: {dict(off='끄기', swing='직전 고점', R='R 배수', pct='고정 %')[cfg['tp1']]}, R {cfg['tp1_r']}, 비율 {cfg['tp1_qty']}%",
+        f"- 상위 이평 목표: {dict(off='끄기', h4_60='4H 60선', h4_120='4H 120선', d60='1D 60선', d120='1D 120선', nearest='가장 가까운 상위 이평')[cfg['fin']]}",
+        f"- 약세 다이버 청산 {'켬' if cfg['ex_bear'] else '끔'}, 4H 과매수 {'켬' if cfg['ex_4hob'] else '끔'}, 1H 과매수 {'켬' if cfg['ex_1hob'] else '끔'}, "
+        f"추적 {dict(off='끄기', spanA='선행A 이탈', kijun='기준선 이탈', ma20='20선 이탈')[cfg['trail']]}, 시간손절 {cfg['time_stop']}봉",
+    ]
+
+
+def fmt_table(df: pd.DataFrame, top: int) -> str:
+    cols = ["name", "학습_n", "학습_win", "학습_avg", "학습_pf", "학습_mdd", "검증_n", "검증_win", "검증_avg", "검증_pf",
+            "전체_total", "수익종목비율", "전체_hold"]
+    head = ["조합", "학습 거래", "승률%", "평균%", "PF", "MDD%", "검증 거래", "승률%", "평균%", "PF", "전체 누적%", "수익종목%", "평균보유(봉)"]
+    lines = ["| " + " | ".join(head) + " |", "|" + "---|" * len(head)]
+    for _, r in df.head(top).iterrows():
+        vals = []
+        for c in cols:
+            v = r[c]
+            vals.append(f"{v:.2f}" if isinstance(v, float) else str(v))
+        lines.append("| " + " | ".join(vals) + " |")
+    return "\n".join(lines)
+
+
+def write_report(all_df: pd.DataFrame, n_syms: int, split, min_trades: int):
+    RES.mkdir(exist_ok=True)
+    stamp = datetime.now().strftime("%Y%m%d_%H%M")
+    all_df.to_csv(RES / f"runs_{stamp}.csv", index=False, encoding="utf-8-sig")
+    r = rank(all_df, min_trades)
+    robust = r[(r["학습_n"] >= min_trades) & (r["검증_n"] >= max(10, min_trades // 3)) & (r["학습_pf"] > 1.2) & (r["검증_pf"] > 1.1)]
+    md = [f"# 1시간봉 구름 눌림목 단타 백테스트 ({stamp})", "",
+          f"- 종목 {n_syms}개, 학습/검증 경계: {split:%Y-%m-%d}",
+          f"- 비용: 수수료 한쪽 {E.FEE * 100:.3f}%, 매도세 {E.TAX * 100:.2f}%, 슬리피지 한쪽 {E.SLIP * 100:.2f}%",
+          f"- 순위: 학습 구간 점수(평균수익÷표준편차×√거래수), 학습 거래 {min_trades}건 미만 제외",
+          f"- 누적%/MDD는 거래마다 자금 30% 투입 가정으로 단순 계산 (종목 간 동시 보유 무시)", "",
+          "## 프리셋", fmt_table(r[r["name"].isin(list(E.PRESETS))], 10), "",
+          "## 전체 순위 TOP 20", fmt_table(r, 20), "",
+          "## 학습·검증 둘 다 괜찮은 조합 (PF 학습>1.2, 검증>1.1)",
+          fmt_table(robust, 20) if len(robust) else "_없음 – 조건을 더 풀거나 종목을 늘려 보세요_", ""]
+    best = (robust if len(robust) else r).head(3)
+    for i, (_, row) in enumerate(best.iterrows(), 1):
+        cfg = json.loads(row["cfg"])
+        md += [f"## 추천 {i}: {row['name']}", f"청산 사유: {row['청산사유']}", "", "트레이딩뷰 '직접 설정'에 넣을 값:", *to_pine(cfg), ""]
+    text = "\n".join(md)
+    (RES / f"report_{stamp}.md").write_text(text, encoding="utf-8")
+    (RES / "latest_report.md").write_text(text, encoding="utf-8")
+    (RES / "best_configs.json").write_text(
+        json.dumps([json.loads(x) for x in best["cfg"]], ensure_ascii=False, indent=2), encoding="utf-8")
+    print(text[:3000])
+
+
+def main():
+    global _PS, _SPLIT
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--mode", default="all", choices=["presets", "ofat", "random", "all"])
+    ap.add_argument("--n-random", type=int, default=1500)
+    ap.add_argument("--universe", default=str(ROOT / "universe.txt"))
+    ap.add_argument("--split", type=float, default=0.7)
+    ap.add_argument("--min-trades", type=int, default=30)
+    ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--workers", type=int, default=max(1, mp.cpu_count()))
+    ap.add_argument("--refine-top", type=int, default=3)
+    args = ap.parse_args()
+
+    uni = data.read_universe(args.universe)
+    print(f"종목 {len(uni)}개 데이터 받는 중...")
+    for code, name in uni:
+        h1, d1, sym = data.load(code)
+        if h1 is None:
+            print(f"  ✗ {code} {name}: 데이터 없음")
+            continue
+        _PS.append((f"{code} {name}", E.prepare(h1, d1)))
+        print(f"  ✓ {sym} {name}: 1시간봉 {len(h1)}개")
+    if not _PS:
+        raise SystemExit("데이터를 하나도 못 받았습니다.")
+    times = np.sort(np.concatenate([P["index"].values for _, P in _PS]))
+    _SPLIT = pd.Timestamp(times[int(len(times) * args.split)]).tz_localize("UTC")
+
+    rows = []
+    if args.mode in ("presets", "ofat", "all"):
+        print("▶ 프리셋")
+        rows += run_batch(list(E.PRESETS.items()), args.workers)
+    if args.mode in ("ofat", "all"):
+        r = rank(pd.DataFrame(rows), args.min_trades)
+        best_name = r.iloc[0]["name"]
+        print(f"▶ OFAT (기준: {best_name})")
+        rows += run_batch(ofat_items(E.PRESETS[best_name], best_name), args.workers)
+    if args.mode in ("random", "all"):
+        print(f"▶ 랜덤 {args.n_random}개")
+        rows += run_batch(random_items(args.n_random, args.seed), args.workers)
+    if args.mode == "all" and args.refine_top > 0:
+        r = rank(pd.DataFrame(rows), args.min_trades)
+        r = r[r["name"].str.startswith("랜덤")].head(args.refine_top)
+        items = []
+        for _, row in r.iterrows():
+            items += ofat_items(json.loads(row["cfg"]), f"다듬기({row['name']})")
+        if items:
+            print(f"▶ 상위 {len(r)}개 다듬기 ({len(items)}개)")
+            rows += run_batch(items, args.workers)
+
+    write_report(pd.DataFrame(rows), len(_PS), _SPLIT.tz_convert(data.TZ), args.min_trades)
+
+
+if __name__ == "__main__":
+    main()
