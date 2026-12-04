@@ -5,7 +5,7 @@
 기록: data/main2.json (상태) · data/main2_trades.csv (거래) · data/main2_log.txt · 알림 제목은 [메인2]
 
 명령 (main.py 를 통해):  python3 main.py main2 <작업>
-  bar     1시간봉 마감 직후 (10:00~14:00 정각, 15:20) — 오늘 봉 모으기 · 시간손절 · 매수 신호
+  bar     1시간봉 마감 직후 (10:00~15:00 정각) — 오늘 봉 모으기 · 시간손절 · 매수 신호
   open    09:00 — 어제 14시 봉 신호 매수 · 시간손절 매도 (다음 봉 = 오늘 시가)
   watch   장중 매분 — 보유 종목 손절(신호봉 종가 −5%) · 목표(일봉 60일선, 진입가 +3% 넘을 때만)
   after   15:50 — 오늘 요약 알림
@@ -135,10 +135,7 @@ def main_held():
 # ---------------------------------------------------------------- 1시간봉 모으기
 def _fetch_hour(api, code, hour, label_end):
     """그 시각 1시간봉에 들어갈 1분봉 (증권사 API 한 번에 30분씩)"""
-    if hour == C.BAR_HOURS[-1]:
-        ends = ["152000", "145000", "142000", "140000"]
-    else:
-        ends = [f"{hour + 1:02d}0000", f"{hour:02d}3000", f"{hour:02d}0000"]
+    ends = [f"{hour + 1:02d}0000", f"{hour:02d}3000", f"{hour:02d}0000"]
     rows = {}
     for u in ends:
         for r in api.minute_bars(code, u):
@@ -495,6 +492,7 @@ def job_status(cfg, s):
 
 def job_test(cfg, api, s, code):
     """오늘 1시간봉을 증권사 1분봉으로 만들어 보여주고 신호 판단까지 (주문 안 함)"""
+    s["alerts"][f"{today_str()}:watch_stale"] = 1          # 시험 중엔 '목록 오래됨' 알림 안 보냄
     w, fresh = get_watch(cfg, s)
     now = datetime.now()
     upto = C.BAR_HOURS[-1] if (now.hour, now.minute) >= C.LAST_BAR_END else now.hour - 1

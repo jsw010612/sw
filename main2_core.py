@@ -4,13 +4,13 @@ GitHub(scalp_bt/main2_watch.py)이 매일 16:40 에 만든 감시목록(state/ma
 서버가 한국투자 API 로 모은 '오늘 1시간봉'만으로 판단합니다. pandas 없이 돌아가게 순수 파이썬으로 씀.
 
 기준 구현: scalp_bt/engine.py 의 build() · simulate() (candidates.json 의 "★ 메인2")
-  - 1시간봉: 09·10·11·12·13시 봉은 60분, 14시 봉은 14:00~15:19 (야후 데이터와 같게, 15:20 이후 동시호가 제외)
+  - 1시간봉: 09~14시 봉 6개, 모두 60분 (야후 데이터와 같게 — 15:00~15:30 은 야후에 없어서 판단에 안 씀)
   - 진입: 신호봉 다음 봉 시가 / 손절: 신호봉 종가 −5% (engine 의 hard stop) / 목표: 일봉 60일선(전날 값)이
     진입가 +3% 넘을 때만 / 시간 손절: 신호봉 뒤 35봉째 이후 종가가 진입가 +0.5% 미만이면 다음 봉 시가에 매도
 """
 
 BAR_HOURS = (9, 10, 11, 12, 13, 14)      # 하루 1시간봉 6개
-LAST_BAR_END = (15, 20)                  # 14시 봉은 15:20 에 끝남
+LAST_BAR_END = (15, 0)                   # 마지막 14시 봉은 15:00 에 끝남 (15:00~15:30 은 백테스트 데이터에 없음)
 
 DEFAULT = dict(brk_n=20, brk_vol=1.5, max_stop=5.0, min_tgt_pct=3.0, time_stop=35, skip_first=True, warmup=150)
 
@@ -76,13 +76,13 @@ def time_stop_due(bars_since_signal, close, entry, p=DEFAULT):
 
 
 def hourly_from_minutes(rows, day):
-    """1분봉 목록 → 1시간봉. rows: [{t:'HHMMSS', o,h,l,c,v}] (오늘 것). 15:20 이후(동시호가)는 뺌."""
+    """1분봉 목록 → 1시간봉. rows: [{t:'HHMMSS', o,h,l,c,v}] (오늘 것). 15:00 이후는 뺌."""
     out = {}
     for r in sorted(rows, key=lambda x: x["t"]):
         hh, mm = int(r["t"][:2]), int(r["t"][2:4])
         if hh < 9 or (hh, mm) >= LAST_BAR_END:
             continue
-        hour = min(hh, BAR_HOURS[-1])
+        hour = hh
         b = out.get(hour)
         if b is None:
             out[hour] = dict(hour=hour, o=r["o"], h=r["h"], l=r["l"], c=r["c"], v=r["v"], last=r["t"])
