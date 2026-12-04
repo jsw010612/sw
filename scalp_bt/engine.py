@@ -180,22 +180,37 @@ def prepare(h1: pd.DataFrame, d1: pd.DataFrame) -> dict:
         if cb < n and fl.get("rsi", (False, False))[1]:
             bear[cb] = True
     P["bear_div"] = bear
+    cb = np.fmin(P["spanA"], P["spanB"])
+    P["sweep_lines"] = {"spanB": [P["spanB"]], "cloudbot": [cb], "ma120": [P["ma120"]],
+                        "any": [P["spanB"], cb, P["ma120"]]}
     return P
 
 
 # ───────────────────────── 설정 ─────────────────────────
 DEFAULT = dict(
-    htf="d_ma60",          # none / d_ma20 / d_ma60 / d_cloud / d_ma60+4h / d_ma20+4h
+    entry="touch",         # touch(지지선 터치) / reclaim(속임수 이탈 후 복귀) / both
+    htf="d_ma60",          # none / d_ma20 / d_ma60 / d_cloud / d_ma60+4h / d_ma20+4h / d_ma60+4h+cloud
     sup="spanA",           # spanA / kijun / cloudtop
     above_n=5, bull_cloud=True, kj_flat=False, touch_pct=1.0,
+    min_cloud=0.0,         # 구름 두께 최소 % ((선행A-선행B)/종가)
     ma_conf="60or120",     # off / 60or120 / both / 60 / 120 / any3
     ma_conf_pct=1.5, ma_align=False,
     div_mode="or",         # off / rsi / ppo / or / and
     div_type="hidden",     # hidden / both
     rsi_max=50.0, rsi_turn=True, hist_up=True,
     trig="bull",           # none / bull / break
-    vol_dry=False, skip_first=True, skip_last=False,
-    stop="sup",            # sup / divlow / fixed / atr
+    # ── 거래량 ──
+    vol_dry=False,         # (터치) 눌림 구간 거래량 감소: 직전 5봉 평균 < 20봉 평균
+    vol_sig=0.0,           # 신호봉 거래량 > 20봉 평균 × x  (0 = 끔)
+    vol_break_low=False,   # (복귀) 이탈 구간 평균 거래량 < 이탈 직전 20봉 평균
+    # ── 속임수 이탈 복귀 ──
+    sweep_line="cloudbot", # 이탈 후 닿을 아래 지지선: spanB / cloudbot / ma120 / any
+    sweep_tol=1.0,         # 아래 지지선 +x% 이내까지 내려오면 '닿음'
+    reclaim_n=6,           # 선행A 아래 종가가 이어진 봉 수 최대 (이 안에 복귀해야 함)
+    max_depth=5.0,         # 선행A 대비 최저점 깊이 최대 %
+    reclaim_stop="sweep",  # sweep(속임수 저점 아래) / sup(다시 지지선 아래 종가)
+    skip_first=True, skip_last=False,
+    stop="sup",            # (터치) sup / divlow / fixed / atr
     max_stop=3.0,
     tp1="swing",           # off / swing / R / pct
     tp1_r=1.5, tp1_qty=50, move_be=True,
@@ -205,6 +220,8 @@ DEFAULT = dict(
     trail_after_tp1=True,
     time_stop=35,
 )
+
+_RECLAIM = dict(entry="reclaim", div_type="both", max_stop=5.0, trig="bull", rsi_max=55.0, ma_conf="off")
 
 PRESETS = {
     "① 기본 정석": dict(DEFAULT),
@@ -218,15 +235,23 @@ PRESETS = {
     "④ 추세 강화": dict(DEFAULT, htf="d_ma20+4h", kj_flat=True, ma_align=True, rsi_max=55.0, rsi_turn=False,
                       max_stop=4.0, tp1_qty=30, fin="d120", ex_bear=False, trail="ma20", time_stop=0),
     "⑤ 기준선 지지": dict(DEFAULT, sup="kijun", kj_flat=True, div_type="both", trail="kijun"),
+    "⑥ 속임수 복귀": dict(DEFAULT, **_RECLAIM, div_mode="off", hist_up=False),
+    "⑦ 속임수 복귀+거래량": dict(DEFAULT, **_RECLAIM, div_mode="off", hist_up=False,
+                            vol_break_low=True, vol_sig=1.5),
+    "⑧ 속임수 복귀+다이버": dict(DEFAULT, **_RECLAIM, div_mode="or", hist_up=True, vol_break_low=True),
+    "⑨ 터치+복귀 둘 다": dict(DEFAULT, entry="both", div_type="both", max_stop=5.0, rsi_max=55.0,
+                          vol_sig=1.0),
 }
 
 SPACE = dict(
+    entry=["touch", "reclaim", "both"],
     htf=["none", "d_ma20", "d_ma60", "d_cloud", "d_ma60+4h", "d_ma20+4h"],
     sup=["spanA", "kijun", "cloudtop"],
     above_n=[3, 5, 8],
     bull_cloud=[True, False],
     kj_flat=[True, False],
     touch_pct=[0.5, 1.0, 1.5, 2.0],
+    min_cloud=[0.0, 0.5, 1.0, 2.0],
     ma_conf=["off", "60or120", "both", "60", "120", "any3"],
     ma_conf_pct=[1.0, 1.5, 2.0, 3.0],
     ma_align=[True, False],
@@ -237,6 +262,13 @@ SPACE = dict(
     hist_up=[True, False],
     trig=["none", "bull", "break"],
     vol_dry=[True, False],
+    vol_sig=[0.0, 1.0, 1.5, 2.0],
+    vol_break_low=[True, False],
+    sweep_line=["spanB", "cloudbot", "ma120", "any"],
+    sweep_tol=[0.5, 1.0, 2.0],
+    reclaim_n=[2, 4, 6, 10],
+    max_depth=[3.0, 5.0, 8.0],
+    reclaim_stop=["sweep", "sup"],
     skip_first=[True, False],
     stop=["sup", "divlow", "fixed", "atr"],
     max_stop=[2.0, 2.5, 3.0, 4.0, 5.0],
@@ -257,109 +289,171 @@ def _nanb(x):
     return np.nan_to_num(x, nan=0.0).astype(bool)
 
 
-def build(P: dict, cfg: dict):
-    n = P["n"]
-    c, l, h, o = P["c"], P["l"], P["h"], P["o"]
-    sup = {"spanA": P["spanA"], "kijun": P["kijun"], "cloudtop": P["cloud_top"]}[cfg["sup"]]
+def _shift(a, k=1, fill=np.nan):
+    out = np.empty_like(a, dtype=float)
+    out[:k] = fill
+    out[k:] = a[:-k]
+    return out
 
-    with np.errstate(invalid="ignore"):
-        # 상위 프레임
-        ok = np.ones(n, bool)
+
+def _div_window(P, cfg, lo_fn):
+    """조건에 맞는 강세 다이버전스가 최근 DIV_VALID봉 안에 있었는지 + 그 저점."""
+    n = P["n"]
+    last_div = np.full(n, -10 ** 9)
+    last_low = np.full(n, np.nan)
+    for cb, (pb, px, fl) in P["bull_ev"].items():
+        if cb >= n or not fl:
+            continue
+
+        def hit(name):
+            hid, reg = fl.get(name, (False, False))
+            return hid or (cfg["div_type"] == "both" and reg)
+        d = {"rsi": hit("rsi"), "ppo": hit("ppo"), "or": hit("rsi") or hit("ppo"),
+             "and": hit("rsi") and hit("ppo")}[cfg["div_mode"]]
+        if not d or not lo_fn(pb, px):
+            continue
+        last_div[cb] = cb
+        last_low[cb] = px
+    last_div = np.maximum.accumulate(last_div)
+    last_low = pd.Series(last_low).ffill().values
+    return (np.arange(n) - last_div) <= DIV_VALID, last_low
+
+
+def build(P: dict, cfg: dict):
+    """반환: (신호, 장중 손절가, 1차 목표가, 지지선, 신호 종류[0=없음 1=터치 2=복귀])"""
+    n = P["n"]
+    c, l, h, o, v = P["c"], P["l"], P["h"], P["o"], P["v"]
+    sup = {"spanA": P["spanA"], "kijun": P["kijun"], "cloudtop": P["cloud_top"]}[cfg["sup"]]
+    spanA, spanB = P["spanA"], P["spanB"]
+    cloud_bot = np.fmin(spanA, spanB)
+    entry = cfg.get("entry", "touch")
+
+    with np.errstate(invalid="ignore", divide="ignore"):
+        # ── 공통 필터 ──
+        F = np.ones(n, bool)
         htf = cfg["htf"]
         if "d_ma20" in htf:
-            ok &= P["d_close"] > P["d_ma20"]
+            F &= P["d_close"] > P["d_ma20"]
         if "d_ma60" in htf:
-            ok &= P["d_close"] > P["d_ma60"]
+            F &= P["d_close"] > P["d_ma60"]
         if "cloud" in htf:
-            ok &= P["d_close"] > P["d_cloud"]
+            F &= P["d_close"] > P["d_cloud"]
         if "4h" in htf:
-            ok &= P["h4_close"] > P["h4_ma60"]
-
-        # 구름 안착
-        above = pd.Series((c > P["cloud_top"]).astype(int)).rolling(cfg["above_n"] + TOUCH_LB, min_periods=1).sum().values
-        ok &= above >= cfg["above_n"]
+            F &= P["h4_close"] > P["h4_ma60"]
         if cfg["bull_cloud"]:
-            ok &= P["spanA"] > P["spanB"]
+            F &= spanA > spanB
+        if cfg.get("min_cloud", 0) > 0:
+            F &= (spanA - spanB) / c * 100 >= cfg["min_cloud"]
         if cfg["kj_flat"]:
-            ok &= P["kijun"] >= np.roll(P["kijun"], 3)
-
-        # 지지선 터치 + 종가 위
-        touch = (l <= sup * (1 + cfg["touch_pct"] / 100)).astype(int)
-        ok &= pd.Series(touch).rolling(TOUCH_LB + 1, min_periods=1).max().values > 0
-        ok &= c > sup
-
-        # 이평선 겹침
-        def near(m):
-            return np.abs(m - sup) / sup * 100 <= cfg["ma_conf_pct"]
-        mc = cfg["ma_conf"]
-        if mc != "off":
-            conf = {
-                "60or120": near(P["ma60"]) | near(P["ma120"]),
-                "both": near(P["ma60"]) & near(P["ma120"]),
-                "60": near(P["ma60"]), "120": near(P["ma120"]),
-                "any3": near(P["ma20"]) | near(P["ma60"]) | near(P["ma120"]),
-            }[mc]
-            ok &= conf
+            F &= P["kijun"] >= _shift(P["kijun"], 3)
         if cfg["ma_align"]:
-            ok &= (P["ma20"] > P["ma60"]) & (P["ma60"] > P["ma120"])
-
-        # 강세 다이버전스
-        last_div = np.full(n, -10 ** 9)
-        last_low = np.full(n, np.nan)
-        if cfg["div_mode"] != "off":
-            for cb, (pb, px, fl) in P["bull_ev"].items():
-                if cb >= n or not fl:
-                    continue
-                def hit(name):
-                    hid, reg = fl.get(name, (False, False))
-                    return hid or (cfg["div_type"] == "both" and reg)
-                m = cfg["div_mode"]
-                d = {"rsi": hit("rsi"), "ppo": hit("ppo"), "or": hit("rsi") or hit("ppo"),
-                     "and": hit("rsi") and hit("ppo")}[m]
-                if not d:
-                    continue
-                s = sup[pb]
-                if np.isnan(s) or not (px <= s * (1 + cfg["touch_pct"] / 100) and px >= s * (1 - cfg["max_stop"] / 100)):
-                    continue
-                last_div[cb] = cb
-                last_low[cb] = px
-            last_div = np.maximum.accumulate(last_div)
-            last_low = pd.Series(last_low).ffill().values
-            ok &= (np.arange(n) - last_div) <= DIV_VALID
-
-        # 트리거
+            F &= (P["ma20"] > P["ma60"]) & (P["ma60"] > P["ma120"])
         r = P["rsi"]
-        ok &= r <= cfg["rsi_max"]
+        F &= r <= cfg["rsi_max"]
         if cfg["rsi_turn"]:
-            ok &= r > np.roll(r, 1)
+            F &= r > _shift(r)
         if cfg["hist_up"]:
-            ok &= P["hist"] > np.roll(P["hist"], 1)
+            F &= P["hist"] > _shift(P["hist"])
         if cfg["trig"] == "bull":
-            ok &= c > o
+            F &= c > o
         elif cfg["trig"] == "break":
-            ok &= c > np.roll(h, 1)
-        if cfg["vol_dry"]:
-            ok &= P["vol5"] < P["vol20"]
+            F &= c > _shift(h)
+        if cfg.get("vol_sig", 0) > 0:
+            F &= v > P["vol20"] * cfg["vol_sig"]
         if cfg["skip_first"]:
-            ok &= P["hour"] != 9
+            F &= P["hour"] != 9
         if cfg.get("skip_last"):
-            ok &= P["hour"] != 15
+            F &= P["hour"] != 15
 
-        # 손절 / 목표
-        sup_stop = sup * (1 - STOP_BUF / 100)
+        def near(m, ref):
+            return np.abs(m - ref) / ref * 100 <= cfg["ma_conf_pct"]
+
+        def ma_conf(ref):
+            mc = cfg["ma_conf"]
+            if mc == "off":
+                return np.ones(n, bool)
+            return {
+                "60or120": near(P["ma60"], ref) | near(P["ma120"], ref),
+                "both": near(P["ma60"], ref) & near(P["ma120"], ref),
+                "60": near(P["ma60"], ref), "120": near(P["ma120"], ref),
+                "any3": near(P["ma20"], ref) | near(P["ma60"], ref) | near(P["ma120"], ref),
+            }[mc]
+
+        above_cnt = pd.Series((c > P["cloud_top"]).astype(int))
         hard = c * (1 - cfg["max_stop"] / 100)
-        st = cfg["stop"]
-        if st == "sup":
-            calc = sup_stop
-        elif st == "divlow":
-            calc = np.where(np.isnan(last_low), sup_stop, last_low * (1 - STOP_BUF / 100))
-        elif st == "fixed":
-            calc = hard
-        else:
-            calc = c - P["atr"] * ATR_MULT
-        risk_stop = np.fmax(calc, hard)
-        risk = c - risk_stop
-        ok &= risk > c * 0.003
+        sup_stop = sup * (1 - STOP_BUF / 100)
+
+        # ── A. 지지선 터치 ──
+        T = np.zeros(n, bool)
+        stop_t = np.full(n, np.nan)
+        if entry in ("touch", "both"):
+            T = above_cnt.rolling(cfg["above_n"] + TOUCH_LB, min_periods=1).sum().values >= cfg["above_n"]
+            touch = (l <= sup * (1 + cfg["touch_pct"] / 100)).astype(int)
+            T &= pd.Series(touch).rolling(TOUCH_LB + 1, min_periods=1).max().values > 0
+            T &= c > sup
+            T &= ma_conf(sup)
+            if cfg["vol_dry"]:
+                T &= P["vol5"] < P["vol20"]
+            last_low = np.full(n, np.nan)
+            if cfg["div_mode"] != "off":
+                ok_d, last_low = _div_window(P, cfg, lambda pb, px: not np.isnan(sup[pb]) and
+                                             sup[pb] * (1 - cfg["max_stop"] / 100) <= px <= sup[pb] * (1 + cfg["touch_pct"] / 100))
+                T &= ok_d
+            st = cfg["stop"]
+            if st == "sup":
+                calc = sup_stop
+            elif st == "divlow":
+                calc = np.where(np.isnan(last_low), sup_stop, last_low * (1 - STOP_BUF / 100))
+            elif st == "fixed":
+                calc = hard
+            else:
+                calc = c - P["atr"] * ATR_MULT
+            stop_t = np.fmax(calc, hard)
+
+        # ── B. 속임수 이탈 후 복귀 ──
+        R = np.zeros(n, bool)
+        stop_r = np.full(n, np.nan)
+        if entry in ("reclaim", "both"):
+            below = _nanb(c < sup)
+            grp = np.cumsum(~below)
+            rl = pd.Series(below.astype(int)).groupby(grp).cumsum().values       # 연속 이탈 봉 수
+            run_low = pd.Series(np.where(below, l, np.inf)).groupby(grp).cummin().values
+            sl = P["sweep_lines"][cfg["sweep_line"]]
+            tflag = np.zeros(n, bool)
+            for line in sl:
+                tflag |= _nanb(l <= line * (1 + cfg["sweep_tol"] / 100))
+            run_touch = pd.Series((tflag & below).astype(int)).groupby(grp).cummax().values > 0
+            run_vol = pd.Series(np.where(below, v, 0.0)).groupby(grp).cumsum().values / np.maximum(rl, 1)
+
+            L = _shift(rl.astype(float), 1, 0).astype(int)                         # 복귀 직전까지 이탈 길이
+            idx = np.arange(n)
+            pre = np.clip(idx - L - 1, 0, n - 1)                                   # 이탈 시작 직전 봉
+            sweep_low = np.fmin(_shift(run_low, 1, np.inf), l)
+            above_pre = above_cnt.rolling(cfg["above_n"], min_periods=1).sum().values[pre]
+
+            R = (c > sup) & (L >= 1) & (L <= cfg["reclaim_n"]) & (idx - L - 1 >= 0)
+            R &= (_shift(run_touch.astype(float), 1, 0) > 0) | tflag
+            R &= (sup - sweep_low) / sup * 100 <= cfg["max_depth"]
+            R &= above_pre >= cfg["above_n"]
+            R &= ma_conf(sup) | ma_conf(cloud_bot)
+            if cfg.get("vol_break_low"):
+                R &= _shift(run_vol, 1) < P["vol20"][pre]
+            if cfg["div_mode"] != "off":
+                ok_d, _ = _div_window(P, cfg, lambda pb, px: not np.isnan(sup[pb]) and
+                                      sup[pb] * (1 - cfg["max_depth"] / 100) <= px <= sup[pb] * (1 + cfg["touch_pct"] / 100))
+                R &= ok_d
+            if cfg.get("reclaim_stop", "sweep") == "sweep":
+                stop_r = np.fmax(sweep_low * (1 - STOP_BUF / 100), hard)
+            else:
+                stop_r = hard
+
+        T = _nanb(T & F)
+        R = _nanb(R & F)
+        kind = np.where(R, 2, np.where(T, 1, 0))
+        ent_stop_calc = np.where(kind == 2, stop_r, stop_t)
+        # 터치+지지선 이탈 손절은 장중엔 하드스탑, 종가 이탈은 시뮬레이션에서 처리
+        risk = c - ent_stop_calc
+        ok = (kind > 0) & (risk > c * 0.003)
 
         t = cfg["tp1"]
         if t == "swing":
@@ -373,15 +467,16 @@ def build(P: dict, cfg: dict):
         if t != "off":
             ok &= (tp1 - c) / risk >= MIN_RR
 
-        ent_stop = hard if st == "sup" else risk_stop
+        ent_stop = np.where((kind == 1) & (cfg["stop"] == "sup"), hard, ent_stop_calc)
 
     ok[:150] = False  # 지표 워밍업
     ok = _nanb(ok)
-    return ok, ent_stop, tp1, sup
+    kind = np.where(ok, kind, 0)
+    return ok, ent_stop, tp1, sup, kind
 
 
 def simulate(P: dict, cfg: dict, start_i: int = 0, end_i: int | None = None):
-    sig, ent_stop, tp1_arr, sup = build(P, cfg)
+    sig, ent_stop, tp1_arr, sup, kind = build(P, cfg)
     n = P["n"]
     end_i = n if end_i is None else end_i
     o, h, l, c = P["o"], P["h"], P["l"], P["c"]
@@ -404,6 +499,7 @@ def simulate(P: dict, cfg: dict, start_i: int = 0, end_i: int | None = None):
         stop = ent_stop[s]
         tp1 = tp1_arr[s]
         has_tp1 = cfg["tp1"] != "off" and not np.isnan(tp1)
+        sup_exit = (kind[s] == 1 and cfg["stop"] == "sup") or (kind[s] == 2 and cfg.get("reclaim_stop") == "sup")
         rem = 1.0
         pnl = 0.0
         tp1_done = False
@@ -423,15 +519,12 @@ def simulate(P: dict, cfg: dict, start_i: int = 0, end_i: int | None = None):
                 exit_j = j
                 break
             stop_use = max(stop, entry * 1.002) if (tp1_done and cfg["move_be"]) else stop
-            # 손절 (갭 하락이면 시가)
             if l[j] <= stop_use:
-                px = min(o[j], stop_use)
-                pnl += sell(px, rem)
+                pnl += sell(min(o[j], stop_use), rem)
                 rem = 0
                 reason = "본절/잔량손절" if tp1_done else "손절"
                 exit_j = j
                 break
-            # 1차 익절
             if has_tp1 and not tp1_done and h[j] >= tp1:
                 q = min(rem, cfg["tp1_qty"] / 100)
                 pnl += sell(max(o[j], tp1), q)
@@ -441,7 +534,6 @@ def simulate(P: dict, cfg: dict, start_i: int = 0, end_i: int | None = None):
                     reason = "1차익절(전량)"
                     exit_j = j
                     break
-            # 상위 이평 목표
             if fin_map:
                 cands = [m[j] for m in fin_map if not np.isnan(m[j]) and m[j] > entry * (1 + MIN_TGT_PCT / 100)]
                 if cands:
@@ -452,9 +544,8 @@ def simulate(P: dict, cfg: dict, start_i: int = 0, end_i: int | None = None):
                         reason = "상위이평 도달"
                         exit_j = j
                         break
-            # 종가 기준 청산 → 다음 봉 시가
             in_profit = c[j] > entry
-            if cfg["stop"] == "sup" and c[j] < sup_stop_line[j]:
+            if sup_exit and c[j] < sup_stop_line[j]:
                 pending = "지지선 이탈"
             elif trail_line is not None and (tp1_done or not cfg["trail_after_tp1"]) and c[j] < trail_line[j]:
                 pending = "추적청산"
@@ -469,7 +560,8 @@ def simulate(P: dict, cfg: dict, start_i: int = 0, end_i: int | None = None):
             j += 1
         if rem > 0 and reason == "보유중":
             pnl += sell(c[end_i - 1], rem)
-        trades.append((P["index"][e], P["index"][exit_j], pnl, exit_j - e + 1, reason))
+        trades.append((P["index"][e], P["index"][exit_j], pnl, exit_j - e + 1, reason,
+                       "복귀" if kind[s] == 2 else "터치"))
         free_from = exit_j
     return trades
 

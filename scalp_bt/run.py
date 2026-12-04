@@ -47,10 +47,18 @@ def _eval(item):
             if sum(t[2] for t in a + b) > 0:
                 sym_pos += 1
     s_tr, s_te, s_all = E.stats(tr_tr), E.stats(tr_te), E.stats(tr_tr + tr_te)
-    reasons = pd.Series([t[4] for t in tr_tr + tr_te]).value_counts().to_dict() if (tr_tr or tr_te) else {}
+    allt = tr_tr + tr_te
+    reasons = pd.Series([t[4] for t in allt]).value_counts().to_dict() if allt else {}
+    kinds = {}
+    for kname in ("터치", "복귀"):
+        sub = [t for t in allt if t[5] == kname]
+        if sub:
+            st = E.stats(sub)
+            kinds[kname] = f"{st['n']}건 승률{st['win']:.0f}% 평균{st['avg']:.2f}% PF{st['pf']:.2f}"
     row = dict(name=name, **{f"학습_{k}": v for k, v in s_tr.items()}, **{f"검증_{k}": v for k, v in s_te.items()},
                **{f"전체_{k}": v for k, v in s_all.items()},
                수익종목비율=round(sym_pos / sym_n * 100, 1) if sym_n else 0.0, 거래종목수=sym_n,
+               진입별=json.dumps(kinds, ensure_ascii=False),
                청산사유=json.dumps(reasons, ensure_ascii=False), cfg=json.dumps(cfg, ensure_ascii=False))
     return row
 
@@ -86,7 +94,7 @@ def ofat_items(base: dict, tag: str):
     return items
 
 
-def random_items(n: int, seed: int):
+def random_items(n: int, seed: int, entry: str = "all"):
     rng = random.Random(seed)
     seen, items = set(), []
     tries = 0
@@ -95,6 +103,8 @@ def random_items(n: int, seed: int):
         cfg = dict(E.DEFAULT)
         for k, vals in E.SPACE.items():
             cfg[k] = rng.choice(vals)
+        if entry != "all":
+            cfg["entry"] = entry
         key = json.dumps(cfg, sort_keys=True)
         if key in seen:
             continue
@@ -109,7 +119,15 @@ def to_pine(cfg: dict) -> list[str]:
     ma = {"off": "(이평 겹침 끔)", "60or120": "60 또는 120", "both": "60과 120 모두", "60": "60만", "120": "120만",
           "any3": "20·60·120 중 하나"}
     div = {"off": "끄기", "rsi": "RSI", "ppo": "PPO 히스토그램", "or": "RSI 또는 PPO", "and": "RSI 그리고 PPO"}
+    ent = {"touch": "지지선 터치", "reclaim": "속임수 이탈 복귀", "both": "둘 다"}[cfg.get("entry", "touch")]
+    sw = {"spanB": "선행B", "cloudbot": "구름 하단", "ma120": "120선", "any": "셋 중 아무거나"}[cfg.get("sweep_line", "cloudbot")]
     return [
+        f"- 진입 방식: {ent}",
+        f"- (복귀) 아래 지지선 {sw}, 닿음 허용 {cfg.get('sweep_tol')}%, 이탈 최대 {cfg.get('reclaim_n')}봉, "
+        f"최대 깊이 {cfg.get('max_depth')}%, 손절 {'속임수 저점 아래' if cfg.get('reclaim_stop') == 'sweep' else '지지선 종가 재이탈'}",
+        f"- 거래량: 신호봉 > 20봉평균×{cfg.get('vol_sig', 0)} ({'끔' if not cfg.get('vol_sig') else '켬'}), "
+        f"눌림 거래량 감소 {'켬' if cfg['vol_dry'] else '끔'}, 이탈 구간 거래량 적음 {'켬' if cfg.get('vol_break_low') else '끔'}, "
+        f"구름 두께 최소 {cfg.get('min_cloud', 0)}%",
         f"- 일봉 종가 > 일봉 이평: {'켬 (' + ('20' if 'd_ma20' in htf else '60') + ')' if ('d_ma' in htf) else '끔'}",
         f"- 일봉 구름 상단 위: {'켬' if 'cloud' in htf else '끔'} / 4시간 60선 위: {'켬' if '4h' in htf else '끔'}",
         f"- 지지선 종류: {dict(spanA='선행A', kijun='기준선', cloudtop='구름 상단')[cfg['sup']]}, 안착 봉 수 {cfg['above_n']}, "
@@ -154,12 +172,15 @@ def write_report(all_df: pd.DataFrame, n_syms: int, split, min_trades: int):
           f"- 누적%/MDD는 거래마다 자금 30% 투입 가정으로 단순 계산 (종목 간 동시 보유 무시)", "",
           "## 프리셋", fmt_table(r[r["name"].isin(list(E.PRESETS))], 10), "",
           "## 전체 순위 TOP 20", fmt_table(r, 20), "",
+          "## 진입 방식별 TOP 10",
+          *sum([[f"### {lab}", fmt_table(r[r["cfg"].str.contains(f'"entry": "{key}"')], 10), ""]
+                for key, lab in (("touch", "터치"), ("reclaim", "속임수 복귀"), ("both", "둘 다"))], []),
           "## 학습·검증 둘 다 괜찮은 조합 (PF 학습>1.2, 검증>1.1)",
           fmt_table(robust, 20) if len(robust) else "_없음 – 조건을 더 풀거나 종목을 늘려 보세요_", ""]
     best = (robust if len(robust) else r).head(3)
     for i, (_, row) in enumerate(best.iterrows(), 1):
         cfg = json.loads(row["cfg"])
-        md += [f"## 추천 {i}: {row['name']}", f"청산 사유: {row['청산사유']}", "", "트레이딩뷰 '직접 설정'에 넣을 값:", *to_pine(cfg), ""]
+        md += [f"## 추천 {i}: {row['name']}", f"진입 방식별: {row['진입별']}", f"청산 사유: {row['청산사유']}", "", "트레이딩뷰 '직접 설정'에 넣을 값:", *to_pine(cfg), ""]
     text = "\n".join(md)
     (RES / f"report_{stamp}.md").write_text(text, encoding="utf-8")
     (RES / "latest_report.md").write_text(text, encoding="utf-8")
@@ -179,6 +200,8 @@ def main():
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--workers", type=int, default=max(1, mp.cpu_count()))
     ap.add_argument("--refine-top", type=int, default=3)
+    ap.add_argument("--entry", default="all", choices=["all", "touch", "reclaim", "both"],
+                    help="랜덤 탐색에서 진입 방식 고정")
     args = ap.parse_args()
 
     uni = data.read_universe(args.universe)
@@ -201,12 +224,17 @@ def main():
         rows += run_batch(list(E.PRESETS.items()), args.workers)
     if args.mode in ("ofat", "all"):
         r = rank(pd.DataFrame(rows), args.min_trades)
-        best_name = r.iloc[0]["name"]
-        print(f"▶ OFAT (기준: {best_name})")
-        rows += run_batch(ofat_items(E.PRESETS[best_name], best_name), args.workers)
+        bases = []
+        for group in (["①", "②", "③", "④", "⑤"], ["⑥", "⑦", "⑧", "⑨"]):
+            sub = r[r["name"].str[0].isin(group)]
+            if len(sub):
+                bases.append(sub.iloc[0]["name"])
+        for best_name in bases:
+            print(f"▶ OFAT (기준: {best_name})")
+            rows += run_batch(ofat_items(E.PRESETS[best_name], best_name), args.workers)
     if args.mode in ("random", "all"):
         print(f"▶ 랜덤 {args.n_random}개")
-        rows += run_batch(random_items(args.n_random, args.seed), args.workers)
+        rows += run_batch(random_items(args.n_random, args.seed, args.entry), args.workers)
     if args.mode == "all" and args.refine_top > 0:
         r = rank(pd.DataFrame(rows), args.min_trades)
         r = r[r["name"].str.startswith("랜덤")].head(args.refine_top)

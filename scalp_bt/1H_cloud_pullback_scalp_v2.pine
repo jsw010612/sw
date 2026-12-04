@@ -1,0 +1,488 @@
+//@version=6
+// ═══════════════════════════════════════════════════════════════════════
+//  1시간봉 구름 지지 단타 v2
+//  진입 A: 지지선(선행A) 터치 + 60/120선 겹침 + 히든 강세 다이버전스
+//  진입 B: 속임수 이탈 복귀 – 선행A를 깨고 아래 지지선(선행B/구름 하단/120선)에 닿은 뒤 다시 선행A 위 종가
+//  거래량: 눌림 구간 감소 / 신호봉 급증 / 이탈 구간 거래량 적음
+//  - 1시간봉 차트 전용, 판단은 봉 마감, 주문은 다음 봉 시가
+//  - 비용: 매도세 0.20% + 수수료 ≈ 왕복 0.23% → 한쪽 0.12% (속성 탭에서 수정)
+//  - 파이썬 백테스터(scalp_bt)와 같은 규칙
+// ═══════════════════════════════════════════════════════════════════════
+strategy("1H 구름 지지 단타 v2", shorttitle="구름단타v2", overlay=true,
+     initial_capital=10000000, default_qty_type=strategy.percent_of_equity, default_qty_value=30,
+     commission_type=strategy.commission.percent, commission_value=0.12, slippage=2,
+     pyramiding=0, process_orders_on_close=false, max_bars_back=1000)
+
+// ───────────────────────── 0. 프리셋 ─────────────────────────
+G0 = "0. 추천 조합 / 기간"
+preset = input.string("① 기본 정석", "추천 조합", options=["직접 설정", "① 기본 정석", "② 보수", "③ 빈도형", "④ 추세 강화", "⑤ 기준선 지지", "⑥ 속임수 복귀", "⑦ 속임수 복귀+거래량", "⑧ 속임수 복귀+다이버", "⑨ 터치+복귀 둘 다"], group=G0, tooltip="'직접 설정'이면 아래 ★ 항목 값을 그대로 씁니다. 프리셋을 고르면 ★ 항목은 프리셋 값으로 덮어씁니다.")
+startT  = input.time(timestamp("2024-01-01T00:00:00"), "백테스트 시작", group=G0)
+endT    = input.time(timestamp("2030-12-31T00:00:00"), "백테스트 끝", group=G0)
+showTbl = input.bool(true, "조건 체크표 표시", group=G0)
+
+pidx = preset == "직접 설정" ? 0 : preset == "① 기본 정석" ? 1 : preset == "② 보수" ? 2 : preset == "③ 빈도형" ? 3 : preset == "④ 추세 강화" ? 4 : preset == "⑤ 기준선 지지" ? 5 : preset == "⑥ 속임수 복귀" ? 6 : preset == "⑦ 속임수 복귀+거래량" ? 7 : preset == "⑧ 속임수 복귀+다이버" ? 8 : 9
+
+f_b(bool c, bool a1, bool a2, bool a3, bool a4, bool a5, bool a6, bool a7, bool a8, bool a9) => pidx == 0 ? c : pidx == 1 ? a1 : pidx == 2 ? a2 : pidx == 3 ? a3 : pidx == 4 ? a4 : pidx == 5 ? a5 : pidx == 6 ? a6 : pidx == 7 ? a7 : pidx == 8 ? a8 : a9
+f_i(int c, int a1, int a2, int a3, int a4, int a5, int a6, int a7, int a8, int a9) => pidx == 0 ? c : pidx == 1 ? a1 : pidx == 2 ? a2 : pidx == 3 ? a3 : pidx == 4 ? a4 : pidx == 5 ? a5 : pidx == 6 ? a6 : pidx == 7 ? a7 : pidx == 8 ? a8 : a9
+f_f(float c, float a1, float a2, float a3, float a4, float a5, float a6, float a7, float a8, float a9) => pidx == 0 ? c : pidx == 1 ? a1 : pidx == 2 ? a2 : pidx == 3 ? a3 : pidx == 4 ? a4 : pidx == 5 ? a5 : pidx == 6 ? a6 : pidx == 7 ? a7 : pidx == 8 ? a8 : a9
+f_s(string c, string a1, string a2, string a3, string a4, string a5, string a6, string a7, string a8, string a9) => pidx == 0 ? c : pidx == 1 ? a1 : pidx == 2 ? a2 : pidx == 3 ? a3 : pidx == 4 ? a4 : pidx == 5 ? a5 : pidx == 6 ? a6 : pidx == 7 ? a7 : pidx == 8 ? a8 : a9
+
+// ───────────────────────── 1. 지표 기본값 ─────────────────────────
+G1 = "1. 지표 기본값"
+rsiLen    = input.int(10, "RSI 길이", group=G1)
+ppoFast   = input.int(12, "PPO 빠른선", group=G1, inline="ppo")
+ppoSlow   = input.int(26, "느린선", group=G1, inline="ppo")
+ppoSigLen = input.int(9,  "시그널", group=G1, inline="ppo")
+tenkanLen = input.int(9,  "전환선", group=G1, inline="ichi")
+kijunLen  = input.int(26, "기준선", group=G1, inline="ichi")
+spanBLen  = input.int(52, "선행B", group=G1, inline="ichi")
+disp      = input.int(26, "선행 이동(변위)", group=G1)
+
+// ───────────────────────── 2. 진입 방식 ─────────────────────────
+G2 = "2. 진입 방식"
+i_entry    = input.string("지지선 터치", "★ 진입 방식", options=["지지선 터치", "속임수 이탈 복귀", "둘 다"], group=G2)
+
+// ───────────────────────── 3. 상위 프레임 ─────────────────────────
+G3 = "3. 상위 프레임 필터"
+i_useDMA   = input.bool(true,  "★ 일봉 종가 > 일봉 이평", group=G3, inline="dma")
+i_dMALen   = input.int(60,     "길이", group=G3, inline="dma")
+i_useDCld  = input.bool(false, "★ 일봉 종가 > 일봉 구름 상단", group=G3)
+i_use4HMA  = input.bool(false, "★ 4시간 종가 > 4시간 60선", group=G3)
+
+// ───────────────────────── 4. 구름 / 지지선 ─────────────────────────
+G4 = "4. 구름 · 지지선"
+i_supLine  = input.string("선행A", "★ 지지선 종류", options=["선행A", "기준선", "구름 상단"], group=G4)
+i_aboveN   = input.int(5,     "★ 구름 위 안착 봉 수", minval=1, group=G4)
+i_bullCld  = input.bool(true, "★ 양운 (선행A > 선행B)", group=G4)
+i_minCloud = input.float(0.0, "★ 구름 두께 최소 % (0=끔)", step=0.5, group=G4)
+i_kjFlat   = input.bool(false, "★ 기준선 하락 아님", group=G4)
+i_touchPct = input.float(1.0, "★ (터치) 지지선 터치 허용 %", step=0.1, group=G4)
+touchLB    = input.int(5, "(터치) 터치 인정 기간 N봉", minval=1, group=G4)
+
+// ───────────────────────── 5. 속임수 이탈 복귀 ─────────────────────────
+G5 = "5. 속임수 이탈 복귀"
+i_swLine   = input.string("구름 하단", "★ 이탈 후 닿을 아래 지지선", options=["선행B", "구름 하단", "120선", "셋 중 아무거나"], group=G5)
+i_swTol    = input.float(1.0, "★ 아래 지지선 닿음 허용 %", step=0.5, group=G5)
+i_reclaimN = input.int(6, "★ 이탈 최대 봉 수 (이 안에 복귀)", minval=1, group=G5)
+i_maxDepth = input.float(5.0, "★ 지지선 대비 최대 깊이 %", step=0.5, group=G5)
+i_rcStop   = input.string("속임수 저점 아래", "★ 복귀 진입 손절", options=["속임수 저점 아래", "지지선 종가 재이탈"], group=G5)
+
+// ───────────────────────── 6. 이평선 겹침 ─────────────────────────
+G6 = "6. 이평선 겹침"
+i_maConf   = input.bool(true, "★ 지지선 근처 이평 겹침 (복귀는 구름 하단 근처도 인정)", group=G6)
+i_maConfPct= input.float(1.5, "★ 겹침 허용 거리 %", step=0.1, group=G6)
+i_maWhich  = input.string("60 또는 120", "★ 겹칠 이평선", options=["60 또는 120", "60과 120 모두", "60만", "120만", "20·60·120 중 하나"], group=G6)
+i_maAlign  = input.bool(false, "★ 1시간 정배열 (20 > 60 > 120)", group=G6)
+
+// ───────────────────────── 7. 다이버전스 ─────────────────────────
+G7 = "7. 강세 다이버전스 (저점 비교)"
+i_divMode  = input.string("RSI 또는 PPO", "★ 다이버전스 지표", options=["끄기", "RSI", "PPO 히스토그램", "RSI 또는 PPO", "RSI 그리고 PPO"], group=G7)
+i_divType  = input.string("히든만", "★ 종류", options=["히든만", "히든+일반"], group=G7, tooltip="히든: 주가 저점↑ 지표 저점↓ (눌림목)\n일반: 주가 저점↓ 지표 저점↑ (속임수 저점에서 자주 나옴)")
+pivL       = input.int(5, "피벗 왼쪽 봉", group=G7, inline="piv")
+pivR       = input.int(2, "오른쪽 봉", group=G7, inline="piv")
+minGap     = input.int(5,  "저점 간격 최소", group=G7, inline="gap")
+maxGap     = input.int(60, "최대", group=G7, inline="gap")
+divValid   = input.int(6, "다이버전스 유효 기간 (봉)", group=G7)
+
+// ───────────────────────── 8. 트리거 · 거래량 · 시간 ─────────────────────────
+G8 = "8. 트리거 · 거래량 · 시간"
+i_rsiMax   = input.float(50, "★ 신호봉 RSI 상한", group=G8)
+i_rsiTurn  = input.bool(true, "★ RSI 고개 듦", group=G8)
+i_histUp   = input.bool(true, "★ PPO 히스토그램 상승", group=G8)
+i_trig     = input.string("양봉", "★ 신호봉 모양", options=["없음", "양봉", "전봉 고가 돌파"], group=G8)
+i_volDry   = input.bool(false, "★ (터치) 눌림 구간 거래량 감소", group=G8)
+i_volSig   = input.float(0.0, "★ 신호봉 거래량 > 20봉 평균 × (0=끔)", step=0.5, group=G8)
+i_volBrk   = input.bool(false, "★ (복귀) 이탈 구간 거래량 적음", group=G8)
+i_skipFirst= input.bool(true, "★ 09시 봉 신호 제외", group=G8)
+skipLast   = input.bool(false, "15시 봉 신호 제외", group=G8)
+minRR      = input.float(1.0, "최소 손익비", step=0.1, group=G8)
+
+// ───────────────────────── 9. 손절 ─────────────────────────
+G9 = "9. 손절"
+i_stopType = input.string("지지선 종가 이탈", "★ (터치) 손절 방식", options=["지지선 종가 이탈", "다이버전스 저점", "고정 %", "ATR"], group=G9)
+i_maxStop  = input.float(3.0, "★ 최대 손절 % (장중 하드스탑)", step=0.1, group=G9)
+stopBuf    = input.float(0.5, "지지선/저점 아래 여유 %", step=0.1, group=G9)
+atrMult    = input.float(2.0, "ATR 배수", step=0.1, group=G9)
+
+// ───────────────────────── 10. 익절 · 청산 ─────────────────────────
+G10 = "10. 익절 · 청산"
+i_tp1Type  = input.string("직전 고점", "★ 1차 목표", options=["끄기", "직전 고점", "R 배수", "고정 %"], group=G10)
+i_tp1R     = input.float(1.5, "★ R 배수", step=0.1, group=G10)
+i_tp1Qty   = input.int(50, "★ 1차에 팔 비율 %", minval=1, maxval=100, group=G10)
+tp1Pct     = input.float(4.0, "고정 % 목표", step=0.1, group=G10)
+swingLen   = input.int(20, "직전 고점 탐색 봉 수", group=G10)
+moveBE     = input.bool(true, "1차 익절 후 손절을 본절로", group=G10)
+i_finTgt   = input.string("가장 가까운 상위 이평", "★ 상위 프레임 이평 목표", options=["끄기", "4H 60선", "4H 120선", "1D 60선", "1D 120선", "가장 가까운 상위 이평"], group=G10)
+minTgtPct  = input.float(3.0, "상위 이평 목표 최소 거리 %", step=0.5, group=G10)
+i_exBear   = input.bool(true, "★ 1시간 RSI 약세 다이버전스 청산", group=G10)
+i_ex4HOB   = input.bool(true, "★ 4시간 RSI 과매수 청산", group=G10)
+ob4H       = input.float(70, "4시간 과매수 기준", group=G10)
+i_ex1HOB   = input.bool(false, "★ 1시간 RSI 과매수 청산", group=G10)
+ob1H       = input.float(80, "1시간 과매수 기준", group=G10)
+i_trail    = input.string("선행A 이탈", "★ 추적 청산선", options=["끄기", "선행A 이탈", "기준선 이탈", "20선 이탈"], group=G10)
+trailAfterTP1 = input.bool(true, "추적 청산은 1차 익절 후에만", group=G10)
+i_timeStop = input.int(35, "★ 시간 손절 N봉 (0=끔)", minval=0, group=G10)
+
+// ───────────────────────── 프리셋 적용 ─────────────────────────
+//                     직접        ①기본       ②보수        ③빈도        ④추세        ⑤기준선      ⑥복귀       ⑦복귀+거래량  ⑧복귀+다이버  ⑨둘다
+T_ = "지지선 터치"
+R_ = "속임수 이탈 복귀"
+B_ = "둘 다"
+entryMode= f_s(i_entry,    T_,         T_,          T_,          T_,          T_,          R_,          R_,          R_,          B_)
+useDMA   = f_b(i_useDMA,   true,       true,        true,        true,        true,        true,        true,        true,        true)
+dMALen   = f_i(i_dMALen,   60,         60,          20,          20,          60,          60,          60,          60,          60)
+useDCld  = f_b(i_useDCld,  false,      true,        false,       false,       false,       false,       false,       false,       false)
+use4HMA  = f_b(i_use4HMA,  false,      true,        false,       true,        false,       false,       false,       false,       false)
+supLine  = f_s(i_supLine,  "선행A",    "선행A",     "선행A",     "선행A",     "기준선",    "선행A",     "선행A",     "선행A",     "선행A")
+aboveN   = f_i(i_aboveN,   5,          8,           3,           5,           5,           5,           5,           5,           5)
+bullCld  = f_b(i_bullCld,  true,       true,        false,       true,        true,        true,        true,        true,        true)
+minCloud = f_f(i_minCloud, 0.0,        0.0,         0.0,         0.0,         0.0,         0.0,         0.0,         0.0,         0.0)
+kjFlat   = f_b(i_kjFlat,   false,      true,        false,       true,        true,        false,       false,       false,       false)
+touchPct = f_f(i_touchPct, 1.0,        0.8,         1.5,         1.0,         1.0,         1.0,         1.0,         1.0,         1.0)
+swLine   = f_s(i_swLine,   "구름 하단","구름 하단", "구름 하단", "구름 하단", "구름 하단", "구름 하단", "구름 하단", "구름 하단", "구름 하단")
+swTol    = f_f(i_swTol,    1.0,        1.0,         1.0,         1.0,         1.0,         1.0,         1.0,         1.0,         1.0)
+reclaimN = f_i(i_reclaimN, 6,          6,           6,           6,           6,           6,           6,           6,           6)
+maxDepth = f_f(i_maxDepth, 5.0,        5.0,         5.0,         5.0,         5.0,         5.0,         5.0,         5.0,         5.0)
+rcStop   = f_s(i_rcStop,   "속임수 저점 아래", "속임수 저점 아래", "속임수 저점 아래", "속임수 저점 아래", "속임수 저점 아래", "속임수 저점 아래", "속임수 저점 아래", "속임수 저점 아래", "속임수 저점 아래")
+maConf   = f_b(i_maConf,   true,       true,        true,        true,        true,        false,       false,       false,       true)
+maConfPct= f_f(i_maConfPct,1.5,        1.0,         2.0,         1.5,         1.5,         1.5,         1.5,         1.5,         1.5)
+maWhich  = f_s(i_maWhich,  "60 또는 120", "60 또는 120", "20·60·120 중 하나", "60 또는 120", "60 또는 120", "60 또는 120", "60 또는 120", "60 또는 120", "60 또는 120")
+maAlign  = f_b(i_maAlign,  false,      true,        false,       true,        false,       false,       false,       false,       false)
+divMode  = f_s(i_divMode,  "RSI 또는 PPO", "RSI 그리고 PPO", "끄기", "RSI 또는 PPO", "RSI 또는 PPO", "끄기", "끄기",     "RSI 또는 PPO", "RSI 또는 PPO")
+divType  = f_s(i_divType,  "히든만",   "히든만",    "히든+일반", "히든만",    "히든+일반", "히든+일반", "히든+일반", "히든+일반", "히든+일반")
+rsiMax   = f_f(i_rsiMax,   50,         45,          55,          55,          50,          55,          55,          55,          55)
+rsiTurn  = f_b(i_rsiTurn,  true,       true,        true,        false,       true,        true,        true,        true,        true)
+histUp   = f_b(i_histUp,   true,       true,        false,       true,        true,        false,       false,       true,        true)
+trig     = f_s(i_trig,     "양봉",     "전봉 고가 돌파", "양봉",  "양봉",      "양봉",      "양봉",      "양봉",      "양봉",      "양봉")
+volDry   = f_b(i_volDry,   false,      true,        false,       false,       false,       false,       false,       false,       false)
+volSig   = f_f(i_volSig,   0.0,        0.0,         0.0,         0.0,         0.0,         0.0,         1.5,         0.0,         1.0)
+volBrk   = f_b(i_volBrk,   false,      false,       false,       false,       false,       false,       true,        true,        false)
+skipFirst= f_b(i_skipFirst,true,       true,        false,       true,        true,        true,        true,        true,        true)
+stopType = f_s(i_stopType, "지지선 종가 이탈", "다이버전스 저점", "지지선 종가 이탈", "지지선 종가 이탈", "지지선 종가 이탈", "지지선 종가 이탈", "지지선 종가 이탈", "지지선 종가 이탈", "지지선 종가 이탈")
+maxStop  = f_f(i_maxStop,  3.0,        3.0,         2.5,         4.0,         3.0,         5.0,         5.0,         5.0,         5.0)
+tp1Type  = f_s(i_tp1Type,  "직전 고점","R 배수",    "R 배수",    "직전 고점", "직전 고점", "직전 고점", "직전 고점", "직전 고점", "직전 고점")
+tp1R     = f_f(i_tp1R,     1.5,        2.0,         1.5,         1.5,         1.5,         1.5,         1.5,         1.5,         1.5)
+tp1Qty   = f_i(i_tp1Qty,   50,         50,          70,          30,          50,          50,          50,          50,          50)
+finTgt   = f_s(i_finTgt,   "가장 가까운 상위 이평", "가장 가까운 상위 이평", "4H 60선", "1D 120선", "가장 가까운 상위 이평", "가장 가까운 상위 이평", "가장 가까운 상위 이평", "가장 가까운 상위 이평", "가장 가까운 상위 이평")
+exBear   = f_b(i_exBear,   true,       true,        true,        false,       true,        true,        true,        true,        true)
+ex4HOB   = f_b(i_ex4HOB,   true,       true,        false,       true,        true,        true,        true,        true,        true)
+ex1HOB   = f_b(i_ex1HOB,   false,      false,       true,        false,       false,       false,       false,       false,       false)
+trail    = f_s(i_trail,    "선행A 이탈","선행A 이탈","기준선 이탈","20선 이탈", "기준선 이탈","선행A 이탈","선행A 이탈","선행A 이탈","선행A 이탈")
+timeStop = f_i(i_timeStop, 35,         0,           21,          0,           35,          35,          35,          35,          35)
+
+useTouch   = entryMode != R_
+useReclaim = entryMode != T_
+
+// ───────────────────────── 지표 ─────────────────────────
+donchian(len) => math.avg(ta.lowest(low, len), ta.highest(high, len))
+
+tenkan   = donchian(tenkanLen)
+kijun    = donchian(kijunLen)
+spanARaw = math.avg(tenkan, kijun)
+spanBRaw = donchian(spanBLen)
+spanA    = spanARaw[disp - 1]
+spanB    = spanBRaw[disp - 1]
+cloudTop = math.max(spanA, spanB)
+cloudBot = math.min(spanA, spanB)
+support  = supLine == "선행A" ? spanA : supLine == "기준선" ? kijun : cloudTop
+
+ma20  = ta.sma(close, 20)
+ma60  = ta.sma(close, 60)
+ma120 = ta.sma(close, 120)
+vol20 = ta.sma(volume, 20)[1]
+
+rsi    = ta.rsi(close, rsiLen)
+ppo    = (ta.ema(close, ppoFast) - ta.ema(close, ppoSlow)) / ta.ema(close, ppoSlow) * 100
+hist   = ppo - ta.ema(ppo, ppoSigLen)
+atr    = ta.atr(14)
+
+f_cloudTopPrev() =>
+    a = math.avg(donchian(tenkanLen), donchian(kijunLen))
+    b = donchian(spanBLen)
+    math.max(a[disp], b[disp])
+
+dClose   = request.security(syminfo.tickerid, "D", close[1], lookahead=barmerge.lookahead_on)
+dMA      = request.security(syminfo.tickerid, "D", ta.sma(close, dMALen)[1], lookahead=barmerge.lookahead_on)
+dCldTop  = request.security(syminfo.tickerid, "D", f_cloudTopPrev(), lookahead=barmerge.lookahead_on)
+d60      = request.security(syminfo.tickerid, "D", ta.sma(close, 60)[1], lookahead=barmerge.lookahead_on)
+d120     = request.security(syminfo.tickerid, "D", ta.sma(close, 120)[1], lookahead=barmerge.lookahead_on)
+h4Close  = request.security(syminfo.tickerid, "240", close[1], lookahead=barmerge.lookahead_on)
+h4MA60   = request.security(syminfo.tickerid, "240", ta.sma(close, 60)[1], lookahead=barmerge.lookahead_on)
+h4MA120  = request.security(syminfo.tickerid, "240", ta.sma(close, 120)[1], lookahead=barmerge.lookahead_on)
+h4Rsi    = request.security(syminfo.tickerid, "240", ta.rsi(close, rsiLen)[1], lookahead=barmerge.lookahead_on)
+
+// ───────────────────────── 다이버전스 ─────────────────────────
+pl = ta.pivotlow(low, pivL, pivR)
+ph = ta.pivothigh(high, pivL, pivR)
+rsiAtPiv  = rsi[pivR]
+histAtPiv = hist[pivR]
+supAtPiv  = support[pivR]
+
+var float pPL    = na
+var int   pPLBar = na
+var float pRsiL  = na
+var float pHistL = na
+hidR = false
+regR = false
+hidP = false
+regP = false
+if not na(pl)
+    pivBar = bar_index - pivR
+    if not na(pPL)
+        gap = pivBar - pPLBar
+        if gap >= minGap and gap <= maxGap
+            hidR := pl > pPL and rsiAtPiv < pRsiL
+            regR := pl < pPL and rsiAtPiv > pRsiL
+            hidP := pl > pPL and histAtPiv < pHistL
+            regP := pl < pPL and histAtPiv > pHistL
+    pPL    := pl
+    pPLBar := pivBar
+    pRsiL  := rsiAtPiv
+    pHistL := histAtPiv
+
+rDiv = divType == "히든만" ? hidR : (hidR or regR)
+pDiv = divType == "히든만" ? hidP : (hidP or regP)
+divHit = switch divMode
+    "RSI"            => rDiv
+    "PPO 히스토그램" => pDiv
+    "RSI 또는 PPO"   => rDiv or pDiv
+    "RSI 그리고 PPO" => rDiv and pDiv
+    => false
+nearT = not na(pl) and pl <= supAtPiv * (1 + touchPct / 100) and pl >= supAtPiv * (1 - maxStop / 100)
+nearR = not na(pl) and pl <= supAtPiv * (1 + touchPct / 100) and pl >= supAtPiv * (1 - maxDepth / 100)
+
+var int   lastDivT = na
+var int   lastDivR = na
+var float lastDivLow = na
+if divHit and nearT
+    lastDivT := bar_index
+    lastDivLow := pl
+if divHit and nearR
+    lastDivR := bar_index
+divOKT = divMode == "끄기" ? true : (not na(lastDivT) and bar_index - lastDivT <= divValid)
+divOKR = divMode == "끄기" ? true : (not na(lastDivR) and bar_index - lastDivR <= divValid)
+
+var float pPH    = na
+var int   pPHBar = na
+var float pRsiH  = na
+bearDiv = false
+if not na(ph)
+    pivBarH = bar_index - pivR
+    if not na(pPH)
+        gapH = pivBarH - pPHBar
+        if gapH >= minGap and gapH <= maxGap
+            bearDiv := ph > pPH and rsiAtPiv < pRsiH
+    pPH    := ph
+    pPHBar := pivBarH
+    pRsiH  := rsiAtPiv
+
+// ───────────────────────── 공통 필터 ─────────────────────────
+c_dma   = dClose > dMA
+c_dcld  = dClose > dCldTop
+c_4h    = h4Close > h4MA60
+htfOK   = (not useDMA or c_dma) and (not useDCld or c_dcld) and (not use4HMA or c_4h)
+c_bull  = spanA > spanB
+c_thick = minCloud <= 0 or (spanA - spanB) / close * 100 >= minCloud
+c_kj    = kijun >= kijun[3]
+c_align = ma20 > ma60 and ma60 > ma120
+c_rsiMax = rsi <= rsiMax
+c_rsiUp  = rsi > rsi[1]
+c_histUp = hist > hist[1]
+c_trig   = trig == "없음" ? true : trig == "양봉" ? close > open : close > high[1]
+c_volSig = volSig <= 0 or volume > vol20 * volSig
+hr       = hour(time, "Asia/Seoul")
+c_time   = (not skipFirst or hr != 9) and (not skipLast or hr != 15)
+common = htfOK and (not bullCld or c_bull) and c_thick and (not kjFlat or c_kj) and (not maAlign or c_align) and c_rsiMax and (not rsiTurn or c_rsiUp) and (not histUp or c_histUp) and c_trig and c_volSig and c_time
+
+near(float m, float ref) => not na(m) and not na(ref) and math.abs(m - ref) / ref * 100 <= maConfPct
+f_maConf(float ref) =>
+    switch maWhich
+        "60 또는 120"   => near(ma60, ref) or near(ma120, ref)
+        "60과 120 모두" => near(ma60, ref) and near(ma120, ref)
+        "60만"          => near(ma60, ref)
+        "120만"         => near(ma120, ref)
+        => near(ma20, ref) or near(ma60, ref) or near(ma120, ref)
+c_maSup = f_maConf(support)
+c_maBot = f_maConf(cloudBot)
+
+// ───────────────────────── A. 지지선 터치 ─────────────────────────
+c_above    = math.sum(close > cloudTop ? 1 : 0, aboveN + touchLB) >= aboveN
+bsTouch    = ta.barssince(low <= support * (1 + touchPct / 100))
+c_touch    = not na(bsTouch) and bsTouch <= touchLB
+c_closeSup = close > support
+c_volDry   = ta.sma(volume, 5)[1] < vol20
+sigTouch = useTouch and common and c_above and c_touch and c_closeSup and (not maConf or c_maSup) and (not volDry or c_volDry) and divOKT
+
+// ───────────────────────── B. 속임수 이탈 복귀 ─────────────────────────
+aboveCntN = math.sum(close > cloudTop ? 1 : 0, aboveN)
+swTouch = switch swLine
+    "선행B"     => low <= spanB * (1 + swTol / 100)
+    "구름 하단" => low <= cloudBot * (1 + swTol / 100)
+    "120선"     => low <= ma120 * (1 + swTol / 100)
+    => low <= spanB * (1 + swTol / 100) or low <= cloudBot * (1 + swTol / 100) or low <= ma120 * (1 + swTol / 100)
+belowNow = close < support
+
+var int   runLen    = 0
+var float runLow    = na
+var bool  runTouch  = false
+var float runVolSum = 0.0
+var bool  preOK     = false
+var float preVol    = na
+prevLen    = runLen
+prevLow    = runLow
+prevTouch  = runTouch
+prevVolAvg = runLen > 0 ? runVolSum / runLen : float(na)
+prevPreOK  = preOK
+prevPreVol = preVol
+if belowNow
+    if runLen == 0
+        preOK     := nz(aboveCntN[1]) >= aboveN
+        preVol    := vol20[1]
+        runLow    := low
+        runTouch  := swTouch
+        runVolSum := volume
+    else
+        runLow    := math.min(runLow, low)
+        runTouch  := runTouch or swTouch
+        runVolSum += volume
+    runLen += 1
+else
+    runLen := 0
+
+sweepLow  = math.min(nz(prevLow, low), low)
+c_reclaim = not belowNow and prevLen >= 1 and prevLen <= reclaimN and (prevTouch or swTouch) and (support - sweepLow) / support * 100 <= maxDepth and prevPreOK
+c_volBrk  = not na(prevVolAvg) and not na(prevPreVol) and prevVolAvg < prevPreVol
+sigReclaim = useReclaim and common and c_reclaim and (not maConf or c_maSup or c_maBot) and (not volBrk or c_volBrk) and divOKR
+
+// ───────────────────────── 손절 · 목표 ─────────────────────────
+supStopLine = support * (1 - stopBuf / 100)
+hardStop    = close * (1 - maxStop / 100)
+stopTouch = switch stopType
+    "지지선 종가 이탈" => supStopLine
+    "다이버전스 저점"  => na(lastDivLow) ? supStopLine : lastDivLow * (1 - stopBuf / 100)
+    "고정 %"           => hardStop
+    => close - atr * atrMult
+stopRc   = rcStop == "속임수 저점 아래" ? sweepLow * (1 - stopBuf / 100) : hardStop
+isRc     = sigReclaim
+riskStop = math.max(isRc ? stopRc : stopTouch, hardStop)
+riskAmt  = close - riskStop
+c_risk   = riskAmt > close * 0.003
+
+swingHi = ta.highest(high, swingLen)[1]
+tp1Calc = switch tp1Type
+    "직전 고점" => swingHi > close * 1.005 ? swingHi : close + riskAmt * tp1R
+    "R 배수"    => close + riskAmt * tp1R
+    "고정 %"    => close * (1 + tp1Pct / 100)
+    => float(na)
+c_rr = tp1Type == "끄기" ? true : (tp1Calc - close) / riskAmt >= minRR
+
+inDate = time >= startT and time <= endT
+pos    = strategy.position_size
+longSig = inDate and pos == 0 and (sigTouch or sigReclaim) and c_risk and c_rr
+
+// ───────────────────────── 주문 ─────────────────────────
+var float entStop = na
+var float entTp1  = na
+var bool  tp1Done = false
+var int   entBar  = na
+var bool  entSupExit = false
+
+if longSig
+    entSupExit := isRc ? rcStop == "지지선 종가 재이탈" : stopType == "지지선 종가 이탈"
+    entStop := (not isRc and stopType == "지지선 종가 이탈") ? hardStop : riskStop
+    entTp1  := tp1Calc
+    tp1Done := false
+    entBar  := bar_index
+    strategy.entry("L", strategy.long, comment=isRc ? "복귀매수" : "터치매수", alert_message="BUY " + syminfo.ticker)
+
+inPos = pos > 0
+if inPos and tp1Type != "끄기" and not na(entTp1) and high >= entTp1
+    tp1Done := true
+
+refPx = inPos ? strategy.position_avg_price : close
+f_up(float v) => not na(v) and v > refPx * (1 + minTgtPct / 100) ? v : float(na)
+c1 = f_up(h4MA60)
+c2 = f_up(h4MA120)
+c3 = f_up(d60)
+c4 = f_up(d120)
+nearestRaw = math.min(nz(c1, 1e12), nz(c2, 1e12), nz(c3, 1e12), nz(c4, 1e12))
+nearestUp  = nearestRaw >= 1e12 ? float(na) : nearestRaw
+finalTgt = switch finTgt
+    "4H 60선"  => c1
+    "4H 120선" => c2
+    "1D 60선"  => c3
+    "1D 120선" => c4
+    "가장 가까운 상위 이평" => nearestUp
+    => float(na)
+
+stopUse = tp1Done and moveBE and inPos ? math.max(entStop, strategy.position_avg_price * 1.002) : entStop
+
+if inPos or longSig
+    if tp1Type != "끄기" and not tp1Done
+        strategy.exit("TP1", "L", qty_percent=tp1Qty, limit=entTp1, stop=stopUse, comment_profit="1차익절", comment_loss="손절")
+    strategy.exit("SL", "L", stop=stopUse, limit=finalTgt, comment_profit="상위이평 도달", comment_loss=tp1Done ? "본절/잔량손절" : "손절")
+
+trailLine = trail == "선행A 이탈" ? spanA : trail == "기준선 이탈" ? kijun : trail == "20선 이탈" ? ma20 : float(na)
+inProfit  = inPos and close > strategy.position_avg_price
+
+if inPos
+    if entSupExit and close < supStopLine
+        strategy.close("L", comment="지지선 이탈")
+    if trail != "끄기" and (tp1Done or not trailAfterTP1) and close < trailLine
+        strategy.close("L", comment="추적청산")
+    if exBear and bearDiv and inProfit
+        strategy.close("L", comment="약세다이버")
+    if ex4HOB and h4Rsi >= ob4H and inProfit
+        strategy.close("L", comment="4H 과매수")
+    if ex1HOB and rsi >= ob1H and inProfit
+        strategy.close("L", comment="1H 과매수")
+    if timeStop > 0 and not na(entBar) and bar_index - entBar >= timeStop and close < strategy.position_avg_price * 1.005
+        strategy.close("L", comment="시간손절")
+
+// ───────────────────────── 그리기 ─────────────────────────
+pA = plot(spanA, "선행A", color=color.new(color.red, 50))
+pB = plot(spanB, "선행B", color=color.new(color.blue, 50))
+fill(pA, pB, color=spanA > spanB ? color.new(color.red, 88) : color.new(color.blue, 88), title="구름")
+plot(support, "지지선", color=color.new(color.red, 0), linewidth=2)
+plot(ma20,  "20선",  color=color.new(color.orange, 30))
+plot(ma60,  "60선",  color=color.new(color.green, 0), linewidth=2)
+plot(ma120, "120선", color=color.new(color.aqua, 0), linewidth=2)
+plot(inPos ? stopUse : na, "손절선", color=color.red, style=plot.style_linebr)
+plot(inPos and not tp1Done ? entTp1 : na, "1차 목표", color=color.lime, style=plot.style_linebr)
+plot(inPos ? finalTgt : na, "상위 이평 목표", color=color.fuchsia, style=plot.style_linebr)
+plotshape(divHit and (nearT or nearR), "강세 다이버전스 저점", shape.circle, location.belowbar, color.new(color.yellow, 0), offset=-pivR, size=size.tiny)
+plotshape(bearDiv, "약세 다이버전스 고점", shape.circle, location.abovebar, color.new(color.purple, 0), offset=-pivR, size=size.tiny)
+plotshape(longSig and not isRc, "터치 매수", shape.triangleup, location.belowbar, color.lime, size=size.small, text="T", textcolor=color.lime)
+plotshape(longSig and isRc, "복귀 매수", shape.triangleup, location.belowbar, color.orange, size=size.small, text="R", textcolor=color.orange)
+bgcolor(useReclaim and belowNow and runLen > 0 and runLen <= reclaimN ? color.new(color.orange, 92) : na, title="이탈 구간")
+
+// ───────────────────────── 조건 체크표 ─────────────────────────
+var table tb = table.new(position.bottom_right, 2, 24, bgcolor=color.new(color.black, 15), border_width=1)
+f_row(int r, string name, bool on, bool ok) =>
+    table.cell(tb, 0, r, name, text_color=color.white, text_size=size.small, text_halign=text.align_left)
+    table.cell(tb, 1, r, not on ? "끔" : ok ? "O" : "X", text_color=not on ? color.gray : ok ? color.lime : color.red, text_size=size.small)
+
+if showTbl and barstate.islast
+    table.cell(tb, 0, 0, preset, text_color=color.yellow, text_size=size.small)
+    table.cell(tb, 1, 0, "현재", text_color=color.yellow, text_size=size.small)
+    f_row(1,  "일봉 이평 위",         useDMA,   c_dma)
+    f_row(2,  "일봉 구름 위",         useDCld,  c_dcld)
+    f_row(3,  "4H 60선 위",           use4HMA,  c_4h)
+    f_row(4,  "양운 / 구름 두께",     bullCld or minCloud > 0, (not bullCld or c_bull) and c_thick)
+    f_row(5,  "기준선 하락 아님",     kjFlat,   c_kj)
+    f_row(6,  "1H 정배열",            maAlign,  c_align)
+    f_row(7,  "RSI 상한 / 고개 듦",   true,     c_rsiMax and (not rsiTurn or c_rsiUp))
+    f_row(8,  "PPO 히스토 상승",      histUp,   c_histUp)
+    f_row(9,  "신호봉 모양",          trig != "없음", c_trig)
+    f_row(10, "신호봉 거래량",        volSig > 0, c_volSig)
+    f_row(11, "[터치] 구름 위 안착",  useTouch, c_above)
+    f_row(12, "[터치] 지지선 터치",   useTouch, c_touch and c_closeSup)
+    f_row(13, "[터치] 이평 겹침",     useTouch and maConf, c_maSup)
+    f_row(14, "[터치] 눌림 거래량↓",  useTouch and volDry, c_volDry)
+    f_row(15, "[터치] 다이버전스",    useTouch and divMode != "끄기", divOKT)
+    f_row(16, "[복귀] 이탈→복귀",     useReclaim, c_reclaim)
+    f_row(17, "[복귀] 이평 겹침",     useReclaim and maConf, c_maSup or c_maBot)
+    f_row(18, "[복귀] 이탈 거래량↓",  useReclaim and volBrk, c_volBrk)
+    f_row(19, "[복귀] 다이버전스",    useReclaim and divMode != "끄기", divOKR)
+    f_row(20, "손익비",               tp1Type != "끄기", c_rr)
+    f_row(21, "▶ 매수 신호",          true,     longSig)
