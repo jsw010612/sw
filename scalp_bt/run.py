@@ -27,6 +27,10 @@ import engine as E
 ROOT = Path(__file__).parent
 RES = ROOT / "results"
 
+CANDS = json.loads((ROOT / "candidates.json").read_text(encoding="utf-8")) if (ROOT / "candidates.json").exists() else {}
+for _k, _v in CANDS.items():
+    CANDS[_k] = dict(E.DEFAULT, **_v)
+
 _PS: list = []      # 종목별 사전계산 (fork로 공유)
 _SPLIT = None       # 학습/검증 경계 시각
 
@@ -170,7 +174,7 @@ def write_report(all_df: pd.DataFrame, n_syms: int, split, min_trades: int):
           f"- 비용: 수수료 한쪽 {E.FEE * 100:.3f}%, 매도세 {E.TAX * 100:.2f}%, 슬리피지 한쪽 {E.SLIP * 100:.2f}%",
           f"- 순위: 학습 구간 점수(평균수익÷표준편차×√거래수), 학습 거래 {min_trades}건 미만 제외",
           f"- 누적%/MDD는 거래마다 자금 30% 투입 가정으로 단순 계산 (종목 간 동시 보유 무시)", "",
-          "## 프리셋", fmt_table(r[r["name"].isin(list(E.PRESETS))], 10), "",
+          "## 프리셋 · 고정 후보", fmt_table(r[r["name"].isin(list(E.PRESETS) + list(CANDS))], 20), "",
           "## 전체 순위 TOP 20", fmt_table(r, 20), "",
           "## 진입 방식별 TOP 10",
           *sum([[f"### {lab}", fmt_table(r[r["cfg"].str.contains(f'"entry": "{key}"')], 10), ""]
@@ -189,10 +193,56 @@ def write_report(all_df: pd.DataFrame, n_syms: int, split, min_trades: int):
     print(text[:3000])
 
 
+def run_diagnose(args):
+    import diagnose as D
+    targets = {k: E.PRESETS[k] for k in ("① 기본 정석", "④ 추세 강화", "⑥ 속임수 복귀", "⑨ 터치+복귀 둘 다")}
+    targets.update(CANDS)
+    print("▶ 기준선(상승 추세의 아무 봉) 측정")
+    base = D.baseline_quality(_PS, _SPLIT)
+    b_tr, b_te = D.summarize_fwd(base[~base["검증"]]), D.summarize_fwd(base[base["검증"]])
+    stamp = datetime.now().strftime("%Y%m%d_%H%M")
+    md = [f"# 매수 vs 매도 진단 ({stamp})", "",
+          f"- 종목 {len(_PS)}개, 학습/검증 경계 {_SPLIT.tz_convert(data.TZ):%Y-%m-%d}",
+          "- 수익%는 모두 비용(수수료·매도세·슬리피지) 뺀 값, 신호 다음 봉 시가 매수",
+          "- 기준선 = 일봉 60선 위 + 1시간 구름 위인 아무 봉(5봉마다)에서 샀을 때",
+          f"- 같은 자리 중복을 막으려고 {D.SIG_GAP}봉 안의 신호는 하나로 셈", ""]
+    for ti, (name, cfg) in enumerate(targets.items()):
+        print(f"▶ 진단: {name}")
+        df = D.entry_quality(_PS, cfg, _SPLIT)
+        md += [f"## {name}", ""]
+        if len(df) < 5:
+            md += ["_신호가 너무 적어 진단 불가_", ""]
+            continue
+        s_tr, s_te = D.summarize_fwd(df[~df["검증"]]), D.summarize_fwd(df[df["검증"]])
+        md += ["### 1) 매수 자리 품질 (매도 규칙 없이 N봉 보유)",
+               D.fwd_md([("신호 · 학습", s_tr), ("신호 · 검증", s_te), ("아무 봉 · 학습", b_tr), ("아무 봉 · 검증", b_te)]), ""]
+        rt = D.race_table(df)
+        md += ["### 2) 단순 목표/손절 (먼저 닿는 쪽, 최대 70봉) – 학습 평균 상위 6", D.race_md(rt), ""]
+        cur_name = f"{name} · 현재 매도"
+        variants = D.exit_variants(cfg, args.n_exit, args.seed + ti)
+        desc = {f"{name} · 매도#{i + 1}": nm.replace("매도변형 ", "") for i, (nm, _) in enumerate(variants)}
+        items = [(cur_name, cfg)] + [(f"{name} · 매도#{i + 1}", c) for i, (_, c) in enumerate(variants)]
+        rdf = rank(pd.DataFrame(run_batch(items, args.workers)), max(10, args.min_trades // 2))
+        cur = rdf[rdf["name"] == cur_name].iloc[0]
+        others = rdf[rdf["name"] != cur_name]
+        best = others.iloc[0] if len(others) else None
+        md += ["### 3) 매도 규칙만 바꿔 보기 – 학습 점수 상위 5 (+현재)",
+               fmt_table(pd.concat([others.head(5), rdf[rdf["name"] == cur_name]]), 6), ""]
+        for _, r in others.head(3).iterrows():
+            md.append(f"- {r['name']}: {desc.get(r['name'], '')}")
+        md += ["", "### 판정", *D.verdict(s_tr, s_te, b_tr, b_te, cur, best), ""]
+    text = "\n".join(md)
+    RES.mkdir(exist_ok=True)
+    (RES / f"diagnose_{stamp}.md").write_text(text, encoding="utf-8")
+    (RES / "diagnose_latest.md").write_text(text, encoding="utf-8")
+    print(text[:4000])
+
+
 def main():
     global _PS, _SPLIT
     ap = argparse.ArgumentParser()
-    ap.add_argument("--mode", default="all", choices=["presets", "ofat", "random", "all"])
+    ap.add_argument("--mode", default="all", choices=["presets", "ofat", "random", "all", "diagnose"])
+    ap.add_argument("--n-exit", type=int, default=300, help="진단: 매도 규칙 변형 개수")
     ap.add_argument("--n-random", type=int, default=1500)
     ap.add_argument("--universe", default=str(ROOT / "universe.txt"))
     ap.add_argument("--split", type=float, default=0.7)
@@ -218,10 +268,14 @@ def main():
     times = np.sort(np.concatenate([P["index"].values for _, P in _PS]))
     _SPLIT = pd.Timestamp(times[int(len(times) * args.split)]).tz_localize("UTC")
 
+    if args.mode == "diagnose":
+        run_diagnose(args)
+        return
+
     rows = []
     if args.mode in ("presets", "ofat", "all"):
-        print("▶ 프리셋")
-        rows += run_batch(list(E.PRESETS.items()), args.workers)
+        print("▶ 프리셋 + 고정 후보")
+        rows += run_batch(list(E.PRESETS.items()) + list(CANDS.items()), args.workers)
     if args.mode in ("ofat", "all"):
         r = rank(pd.DataFrame(rows), args.min_trades)
         bases = []

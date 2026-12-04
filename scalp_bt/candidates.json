@@ -1,0 +1,21 @@
+{
+  "후보 #1283 (기준선 지지·정배열·다이버, 일봉120 목표)": {
+    "entry": "touch", "htf": "d_ma60", "sup": "kijun", "above_n": 5, "bull_cloud": true, "kj_flat": true,
+    "touch_pct": 2.0, "min_cloud": 0.0, "ma_conf": "off", "ma_conf_pct": 3.0, "ma_align": true,
+    "div_mode": "or", "div_type": "both", "rsi_max": 100.0, "rsi_turn": false, "hist_up": true, "trig": "break",
+    "vol_dry": false, "vol_sig": 0.0, "vol_break_low": false, "skip_first": false,
+    "stop": "fixed", "max_stop": 2.5, "tp1": "pct", "tp1_r": 3.0, "tp1_qty": 50, "move_be": true,
+    "fin": "d120", "ex_bear": false, "ex_4hob": false, "ex_1hob": false, "trail": "off", "trail_after_tp1": true,
+    "time_stop": 0
+  },
+  "후보 #811 (선행A+60·120 겹침·거래량 감소·4H 필터)": {
+    "entry": "both", "htf": "d_ma60+4h", "sup": "spanA", "above_n": 8, "bull_cloud": false, "kj_flat": true,
+    "touch_pct": 2.0, "min_cloud": 0.0, "ma_conf": "both", "ma_conf_pct": 1.5, "ma_align": false,
+    "div_mode": "or", "div_type": "both", "rsi_max": 100.0, "rsi_turn": false, "hist_up": false, "trig": "bull",
+    "vol_dry": true, "vol_sig": 0.0, "vol_break_low": true, "sweep_line": "cloudbot", "sweep_tol": 1.0,
+    "reclaim_n": 4, "max_depth": 5.0, "reclaim_stop": "sup", "skip_first": true,
+    "stop": "sup", "max_stop": 2.5, "tp1": "pct", "tp1_r": 1.5, "tp1_qty": 100, "move_be": true,
+    "fin": "off", "ex_bear": false, "ex_4hob": false, "ex_1hob": true, "trail": "spanA", "trail_after_tp1": true,
+    "time_stop": 0
+  }
+}
