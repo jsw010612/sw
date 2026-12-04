@@ -92,6 +92,24 @@ def load(code: str, download: bool = True, sym_hint: str | None = None):
     return h_old, d_old, sym
 
 
+INDEX_SYM = {"KS": "^KS11", "KQ": "^KQ11"}   # 코스피, 코스닥 지수
+
+
+def load_index(market: str, download: bool = True) -> pd.DataFrame:
+    """지수 일봉 (data_store/IDX_KS_1d.csv 등에 누적)."""
+    f = STORE / f"IDX_{market}_1d.csv"
+    old = _read_store(f)
+    if download:
+        old = _merge(old, _download(INDEX_SYM[market], "10y", "1d"))
+    if len(old):
+        _write_store(f, old)
+    return old
+
+
+def market_of(sym: str | None) -> str:
+    return "KQ" if sym and sym.endswith(".KQ") else "KS"
+
+
 def read_universe(path):
     """'scanner:N' → 스캐너가 저장한 state/universe.json 의 앞에서 N개(시총 큰 순, ETF·스팩 제외)
     그 외 → 텍스트 파일 (코드 이름)"""

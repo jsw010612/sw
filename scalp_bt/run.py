@@ -124,10 +124,13 @@ def to_pine(cfg: dict) -> list[str]:
     ma = {"off": "(이평 겹침 끔)", "60or120": "60 또는 120", "both": "60과 120 모두", "60": "60만", "120": "120만",
           "any3": "20·60·120 중 하나"}
     div = {"off": "끄기", "rsi": "RSI", "ppo": "PPO 히스토그램", "or": "RSI 또는 PPO", "and": "RSI 그리고 PPO"}
-    ent = {"touch": "지지선 터치", "reclaim": "속임수 이탈 복귀", "both": "둘 다"}[cfg.get("entry", "touch")]
+    ent = {"touch": "지지선 터치", "reclaim": "속임수 이탈 복귀", "both": "둘 다",
+           "breakout": "1H 돌파 (파인 스크립트 미지원 – 파이썬 전용)", "random": "대조군"}.get(cfg.get("entry", "touch"), "?")
     sw = {"spanB": "선행B", "cloudbot": "구름 하단", "ma120": "120선", "any": "셋 중 아무거나"}[cfg.get("sweep_line", "cloudbot")]
     return [
         f"- 진입 방식: {ent}",
+        f"- (돌파) 직전 {cfg.get('brk_n')}봉 최고가 돌파, 거래량 ×{cfg.get('brk_vol')}, 손절 {cfg.get('brk_stop')} / "
+        f"시장 필터 {cfg.get('mkt', 'off')}",
         f"- (복귀) 아래 지지선 {sw}, 닿음 허용 {cfg.get('sweep_tol')}%, 이탈 최대 {cfg.get('reclaim_n')}봉, "
         f"최대 깊이 {cfg.get('max_depth')}%, 손절 {'속임수 저점 아래' if cfg.get('reclaim_stop') == 'sweep' else '지지선 종가 재이탈'}",
         f"- 거래량: 신호봉 > 20봉평균×{cfg.get('vol_sig', 0)} ({'끔' if not cfg.get('vol_sig') else '켬'}), "
@@ -274,7 +277,10 @@ def run_diagnose(args):
 
 def run_portfolio(args):
     import portfolio as PF
-    targets = dict(CANDS)
+    targets = {}
+    for cname, ccfg in CANDS.items():
+        for mf, lab in (("off", ""), ("ma20", " +시장20일선"), ("ma60", " +시장60일선")):
+            targets[cname + lab] = dict(ccfg, mkt=mf)
     results, best = [], None
     for name, cfg in targets.items():
         print(f"▶ 포트폴리오: {name}")
@@ -319,12 +325,20 @@ def main():
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--workers", type=int, default=max(1, mp.cpu_count()))
     ap.add_argument("--refine-top", type=int, default=3)
-    ap.add_argument("--entry", default="all", choices=["all", "touch", "reclaim", "both"],
+    ap.add_argument("--entry", default="all", choices=["all", "touch", "reclaim", "both", "breakout"],
                     help="랜덤 탐색에서 진입 방식 고정")
     args = ap.parse_args()
 
     uni = data.read_universe(args.universe)
     print(f"종목 {len(uni)}개 데이터 받는 중...")
+    idx_data = {}
+    for mk in ("KS", "KQ"):
+        try:
+            idx_data[mk] = data.load_index(mk)
+            print(f"  지수 {mk}: 일봉 {len(idx_data[mk])}개")
+        except Exception as e:
+            print(f"  지수 {mk} 실패: {e}")
+            idx_data[mk] = None
     skipped = 0
     for code, name, hint in uni:
         h1, d1, sym = data.load(code, sym_hint=hint)
@@ -338,7 +352,7 @@ def main():
             skipped += 1
             print(f"  - {sym} {name}: 거래대금 {value / 1e8:.0f}억 < 기준, 제외 (데이터는 저장)")
             continue
-        _PS.append((f"{code} {name}", E.prepare(h1, d1)))
+        _PS.append((f"{code} {name}", E.prepare(h1, d1, idx_data.get(data.market_of(sym)))))
         _VALUES[f"{code} {name}"] = value
         print(f"  ✓ {sym} {name}: 1시간봉 {len(h1)}개, 거래대금 {value / 1e8:.0f}억")
     print(f"사용 종목 {len(_PS)}개 / 거래대금 미달 제외 {skipped}개")

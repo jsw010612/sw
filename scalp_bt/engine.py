@@ -117,7 +117,7 @@ def div_events(price: np.ndarray, osc_list, low: bool):
 
 
 # ───────────────────────── 종목별 사전 계산 ─────────────────────────
-def prepare(h1: pd.DataFrame, d1: pd.DataFrame) -> dict:
+def prepare(h1: pd.DataFrame, d1: pd.DataFrame, idx_d: pd.DataFrame | None = None) -> dict:
     """h1: 1시간봉 OHLCV (Asia/Seoul tz index). d1: 일봉 OHLCV."""
     h1 = h1.copy()
     o, h, l, c, v = (h1[k].astype(float) for k in ("open", "high", "low", "close", "volume"))
@@ -161,6 +161,19 @@ def prepare(h1: pd.DataFrame, d1: pd.DataFrame) -> dict:
     for col in dfeat.columns:
         P[col] = m[col].values
 
+    # ── 시장 지수 (전날 완성값): 종가, 20일선, 60일선 ──
+    if idx_d is not None and len(idx_d) > 60:
+        ic = idx_d["close"].astype(float)
+        mf = pd.DataFrame({"m_close": ic, "m_ma20": sma(ic, 20), "m_ma60": sma(ic, 60)}, index=idx_d.index).shift(1)
+        mf.index = pd.to_datetime([t.date() for t in mf.index])
+        mf = mf[~mf.index.duplicated(keep="last")].sort_index()
+        mm = pd.merge_asof(keys, mf.reset_index().rename(columns={"index": "k"}), on="k", direction="backward")
+        for col in mf.columns:
+            P[col] = mm[col].values
+    else:
+        for col in ("m_close", "m_ma20", "m_ma60"):
+            P[col] = np.full(n, np.nan)
+
     # ── 4시간봉 (09~13시, 13~15:30) 직전 완성값 ──
     bucket = pd.Series([f"{t.date()}_{int(t.hour >= 13)}" for t in h1.index], index=h1.index)
     codes, uniq = pd.factorize(bucket)
@@ -190,6 +203,7 @@ def prepare(h1: pd.DataFrame, d1: pd.DataFrame) -> dict:
 DEFAULT = dict(
     entry="touch",         # touch(터치) / reclaim(속임수 복귀) / both / breakout(1H 돌파) / random(대조군)
     htf="d_ma60",          # none / d_ma20 / d_ma60 / d_cloud / d_ma60+4h / d_ma20+4h / d_ma60+4h+cloud
+    mkt="off",             # 시장 필터(지수 전날 종가): off / ma20 / ma60 / both(둘 다 위) / either(하나라도 위)
     sup="spanA",           # spanA / kijun / cloudtop
     above_n=5, bull_cloud=True, kj_flat=False, touch_pct=1.0,
     min_cloud=0.0,         # 구름 두께 최소 % ((선행A-선행B)/종가)
@@ -262,6 +276,7 @@ PRESETS["⑫ 1H 돌파 + #1283 매도"] = dict(PRESETS["⑪ 1H 돌파+거래량"
 
 SPACE = dict(
     entry=["touch", "reclaim", "both", "breakout"],
+    mkt=["off", "ma20", "ma60", "both", "either"],
     brk_n=[10, 20, 35],
     brk_vol=[0.0, 1.5, 2.0, 3.0],
     brk_stop=["fixed", "low", "ma20"],
@@ -360,6 +375,12 @@ def build(P: dict, cfg: dict):
             F &= P["d_close"] > P["d_cloud"]
         if "4h" in htf:
             F &= P["h4_close"] > P["h4_ma60"]
+        mk = cfg.get("mkt", "off")
+        if mk != "off":
+            mc_ = P["m_close"]
+            ok20 = np.where(np.isnan(P["m_ma20"]), True, mc_ > P["m_ma20"])
+            ok60 = np.where(np.isnan(P["m_ma60"]), True, mc_ > P["m_ma60"])
+            F &= {"ma20": ok20, "ma60": ok60, "both": ok20 & ok60, "either": ok20 | ok60}[mk]
         if cfg["bull_cloud"]:
             F &= spanA > spanB
         if cfg.get("min_cloud", 0) > 0:
