@@ -42,22 +42,30 @@ public class TradeWidget extends AppWidgetProvider {
         work(ctx);
     }
 
-    /** 위젯이 없어도 30분마다 갱신 (잠금화면 알림용) */
+    /** 다음 갱신 예약 — 화면이 꺼져 있어도(절전 모드 포함) 깨워서 실행. 장중(평일 9~16시) 20분, 그 외 60분 */
     static void schedule(Context ctx) {
         Context app = ctx.getApplicationContext();
         Intent r = new Intent(app, TradeWidget.class);
         r.setAction(ACT_REFRESH);
         PendingIntent pi = PendingIntent.getBroadcast(app, 202, r, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         AlarmManager am = (AlarmManager) app.getSystemService(Context.ALARM_SERVICE);
-        if (am != null) am.setInexactRepeating(AlarmManager.ELAPSED_REALTIME, SystemClock.elapsedRealtime() + 60000,
-                AlarmManager.INTERVAL_HALF_HOUR, pi);
+        if (am == null) return;
+        java.util.Calendar c = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("Asia/Seoul"));
+        int dow = c.get(java.util.Calendar.DAY_OF_WEEK), h = c.get(java.util.Calendar.HOUR_OF_DAY);
+        boolean market = dow != java.util.Calendar.SATURDAY && dow != java.util.Calendar.SUNDAY && h >= 9 && h < 16;
+        long gap = (market ? 20 : 60) * 60000L;
+        am.cancel(pi);                         // 예전 방식(반복 알람)이 남아 있으면 지움
+        am.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + gap, pi);
     }
 
     @Override
     public void onReceive(Context ctx, Intent intent) {
         super.onReceive(ctx, intent);
         String a = intent.getAction();
-        if (ACT_REFRESH.equals(a)) work(ctx);
+        if (ACT_REFRESH.equals(a)) {
+            schedule(ctx);                     // 먼저 다음 차례를 예약 (이번 갱신이 실패해도 끊기지 않게)
+            work(ctx);
+        }
         else if (ACT_REPOST.equals(a)) {
             // 사용자가 밀어서 지웠을 때 바로 다시 띄움 (네트워크 없이 마지막 상태로)
             Context app = ctx.getApplicationContext();
