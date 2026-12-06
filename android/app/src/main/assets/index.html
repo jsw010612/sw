@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>다이버전스 레이더</title>
+<title>자동매매</title>
 <style>
   :root{
     --bg:#0c0f14; --card:#151a21; --card2:#1b222b; --line:#252d38;
@@ -149,6 +149,43 @@
   .ri small{display:block;color:var(--mu);font-size:12px;margin-top:2px}
   .ri span{font-size:12px;color:var(--mu);flex:none}
   .icons .ib{width:36px;height:36px}
+
+  /* ---- 자동매매 탭 ---- */
+  .at-sum{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+  .at-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+  .at-lbl{color:var(--mu);font-size:12.5px}
+  .at-total{font-size:27px;font-weight:800;letter-spacing:-.03em;margin-top:2px}
+  .at-mode{font-size:12px;font-weight:700;padding:4px 9px;border-radius:9px;background:var(--ok-bg);color:var(--ok);white-space:nowrap}
+  .at-mode.warn{background:var(--near-bg);color:var(--near)}
+  .at-pnl{margin-top:6px;font-size:13.5px;color:var(--mu)}
+  .at-pnl b{font-weight:700}
+  .u{color:var(--up)} .d{color:var(--dn)}
+  .at-bar{display:flex;height:10px;border-radius:6px;overflow:hidden;margin-top:14px;background:var(--card2)}
+  .at-bar i{display:block;height:100%}
+  .at-leg{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;margin-top:10px;font-size:13px}
+  .at-leg div{display:flex;justify-content:space-between;gap:8px;color:var(--mu)}
+  .at-leg div span:first-child::before{content:"";display:inline-block;width:8px;height:8px;border-radius:3px;margin-right:6px;background:var(--c)}
+  .at-leg b{color:var(--tx);font-weight:700}
+  .at-stat{display:flex;gap:8px;margin-top:12px}
+  .at-stat div{flex:1;background:var(--card2);border-radius:12px;padding:9px 10px;font-size:12px;color:var(--mu)}
+  .at-stat b{display:block;color:var(--tx);font-size:13.5px;margin-top:2px}
+  .at-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:13px 14px;text-align:left;width:100%;display:block}
+  .at-r1{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .at-nm{font-weight:700;font-size:15.5px;display:flex;align-items:center;gap:6px;min-width:0}
+  .at-nm s{text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .at-tag{font-size:11px;font-weight:700;border-radius:6px;padding:1px 6px;flex:none;background:var(--card2);color:var(--mu)}
+  .at-tag.m2{background:rgba(76,141,255,.16);color:#8fb6ff}
+  .at-pct{font-weight:800;font-size:16px;white-space:nowrap}
+  .at-r2{display:flex;justify-content:space-between;gap:8px;margin-top:5px;font-size:12.5px;color:var(--mu)}
+  .at-fl{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+  .at-fl span{font-size:11.5px;padding:2px 7px;border-radius:7px;background:var(--near-bg);color:var(--near)}
+  .at-line{display:flex;justify-content:space-between;gap:10px;padding:10px 2px;border-bottom:1px solid var(--line);font-size:13.5px}
+  .at-line:last-child{border-bottom:0}
+  .at-line small{color:var(--mu);font-size:12px;display:block;margin-top:2px}
+  .at-box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:4px 14px}
+  .at-kv{display:grid;grid-template-columns:auto 1fr;gap:9px 16px;font-size:14px;margin-top:14px}
+  .at-kv>span{color:var(--mu)} .at-kv b{text-align:right;font-weight:700}
+  .at-link{display:block;margin-top:18px;padding:13px;border-radius:13px;background:var(--card2);border:1px solid var(--line);text-align:center;font-weight:700;color:var(--tx);text-decoration:none}
 </style>
 </head>
 <body>
@@ -156,7 +193,7 @@
   <header>
     <div class="hrow">
       <div>
-        <h1>다이버전스 <span>레이더</span></h1>
+        <h1>자동<span>매매</span></h1>
         <div class="meta" id="meta">불러오는 중…</div>
       </div>
       <div class="icons">
@@ -166,7 +203,8 @@
       </div>
     </div>
     <div class="tabs">
-      <button class="tab on" data-t="ready">준비 순위</button>
+      <button class="tab on" data-t="auto">자동매매</button>
+      <button class="tab" data-t="ready">준비 순위</button>
       <button class="tab" data-t="sig">신호<span class="badge" id="sigN" hidden>0</span></button>
       <button class="tab" data-t="mine">내 종목<span class="badge b2" id="mineN" hidden>0</span></button>
     </div>
@@ -191,7 +229,8 @@ const SAMPLE_WATCH = {"holdings": [{"code": "005930", "name": "삼성전자", "a
 const FR = ["1시간","4시간","1일","1주","1달"];
 const $ = s => document.querySelector(s);
 const A = window.Android || null;
-let DATA = null, TAB = "ready", MKT = "all", DEMO = false, PENDING = null, HIDE = false;
+let BOOK = null, BOOKERR = "";
+let DATA = null, TAB = "auto", MKT = "all", DEMO = false, PENDING = null, HIDE = false;
 let WATCH = {holdings: [], watch: []}, UNI = null;
 try { HIDE = localStorage.getItem("hideRisk") === "1"; } catch(e){}
 
@@ -352,7 +391,120 @@ function mineCard(h, kind){
   </button>`;
 }
 
+const won = n => (n < 0 ? "-" : "") + Math.abs(Math.round(n)).toLocaleString("ko-KR") + "원";
+const sgn = n => (n > 0 ? "+" : n < 0 ? "-" : "") + Math.abs(Math.round(n)).toLocaleString("ko-KR") + "원";
+const ud = n => n > 0 ? "u" : n < 0 ? "d" : "";
+const pc = n => (n > 0 ? "+" : "") + f1(n) + "%";
+
+async function loadBook(){
+  const topic = getTopic();
+  if (!topic){ BOOK = null; BOOKERR = "notopic"; return; }
+  try {
+    const r = await fetch(`https://ntfy.sh/${encodeURIComponent(topic + "-book")}/json?poll=1&since=12h`, {cache: "no-store"});
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const groups = {};
+    for (const line of (await r.text()).split("\n")){
+      if (!line.trim()) continue;
+      let m; try { m = JSON.parse(line); } catch(e){ continue; }
+      if (m.event !== "message" || typeof m.message !== "string") continue;
+      const i1 = m.message.indexOf("|"), i2 = m.message.indexOf("|", i1 + 1), i3 = m.message.indexOf("|", i2 + 1);
+      if (i1 < 0 || i2 < 0 || i3 < 0) continue;
+      const id = m.message.slice(0, i1), idx = +m.message.slice(i1 + 1, i2), n = +m.message.slice(i2 + 1, i3);
+      const g = groups[id] || (groups[id] = {n, parts: {}, time: m.time || 0});
+      g.parts[idx] = m.message.slice(i3 + 1); g.time = Math.max(g.time, m.time || 0);
+    }
+    const done = Object.values(groups).filter(g => Object.keys(g.parts).length === g.n).sort((a, b) => b.time - a.time);
+    let got = null;
+    for (const g of done){
+      try { got = JSON.parse(Array.from({length: g.n}, (_, i) => g.parts[i]).join("")); break; } catch(e){}
+    }
+    if (got){ BOOK = got; BOOKERR = ""; ls("bookcache", JSON.stringify(got)); }
+    else { BOOKERR = "empty"; }
+  } catch(e){ BOOKERR = "net"; }
+  if (!BOOK){ try { const c = JSON.parse(ls("bookcache")); if (c) BOOK = c; } catch(e){} }
+}
+
+function autoCard(h, i){
+  const m2 = h.s === "메인2";
+  const sub = m2 ? `${h.bars || 0}봉째 · 손절 ${fmt(h.stop)}` + (h.tgt ? ` · 목표 ${fmt(h.tgt)}` : "")
+                 : `${h.days || 0}일째 · 손절 ${fmt(h.stop)}` + (h.sc ? ` · ${h.sc}점` : "");
+  return `<button class="at-card" data-i="${i}">
+    <div class="at-r1"><div class="at-nm"><span class="at-tag ${m2 ? "m2" : ""}">${m2 ? "메인2" : "바닥"}</span><s>${esc(h.n)}</s></div>
+      <div class="at-pct ${ud(h.r)}">${pc(h.r)}</div></div>
+    <div class="at-r2"><span>${fmt(h.a)} → ${fmt(h.p)} · ${h.q}주</span><span class="${ud(h.w)}">${sgn(h.w)}</span></div>
+    <div class="at-r2"><span>${sub}</span><span>${won(h.v)}</span></div>
+    ${(h.f && h.f.length) ? `<div class="at-fl">${h.f.map(x => `<span>${esc(x)}</span>`).join("")}</div>` : ""}
+  </button>`;
+}
+
+function renderAuto(){
+  $(".chips").style.display = "none";
+  $("#demo").innerHTML = "";
+  const B = BOOK;
+  if (!B){
+    $("#meta").textContent = "자동매매";
+    $("#list").innerHTML = `<div class="empty">${BOOKERR === "notopic" ? "설정(⚙)에서 ntfy 토픽을 넣으면<br>자동매매 계좌가 여기에 떠요."
+      : BOOKERR === "net" ? "서버 상태를 불러오지 못했어요.<br>인터넷 연결을 확인하고 새로고침해 주세요."
+      : "아직 서버가 올린 내용이 없어요.<br>장중에는 1시간마다, 매수·마감 직후에는 바로 올라와요."}</div>`;
+    return;
+  }
+  $("#meta").textContent = `${dt(B.t.replace(" ", "T"))} 기준 · 서버가 올린 계좌 상태`;
+  const cashAll = B.cash + B.park, tot = Math.max(B.total, 1);
+  const seg = [["바닥매수", B.main, "#f5c451"], ["메인2", B.m2, "#4c8dff"], ["파킹 ETF", B.park, "#36d399"], ["현금", B.cash, "#5d6877"]];
+  const base = B.total - B.pnl;
+  const warn = B.mode !== "실전";
+  const hold = B.hold || [];
+  let h = `<div class="at-sum">
+    <div class="at-top"><div><div class="at-lbl">총자산</div><div class="at-total">${won(B.total)}</div></div>
+      <span class="at-mode ${warn ? "warn" : ""}">🤖 ${esc(B.mode || "")}</span></div>
+    <div class="at-pnl">투자손익 <b class="${ud(B.pnl)}">${sgn(B.pnl)}</b>${base > 0 ? ` (${pc(B.pnl / base * 100)})` : ""} · 오늘 <b class="${ud(B.today)}">${sgn(B.today)}</b></div>
+    <div class="at-bar">${seg.map(([n, v, c]) => v > 0 ? `<i style="width:${v / tot * 100}%;background:${c}"></i>` : "").join("")}</div>
+    <div class="at-leg">${seg.map(([n, v, c]) => `<div style="--c:${c}"><span>${n}</span><b>${won(v)}</b></div>`).join("")}</div>
+    <div class="at-stat">
+      <div>바닥매수 끝난 거래<b>${B.stat.n}건${B.stat.n ? ` · 승률 ${B.stat.win}%` + (B.stat.ratio ? ` · 손익비 ${B.stat.ratio}` : "") : ""}</b></div>
+      <div>메인2 끝난 거래<b>${B.stat2 ? `${B.stat2.n}건` + (B.stat2.n ? ` · 승률 ${B.stat2.win}%` : "") : "-"}</b></div>
+    </div>
+    ${B.paused ? `<div class="at-fl"><span>⏸ 신규 매수 멈춤: ${esc(B.paused)}</span></div>` : ""}
+  </div>`;
+  h += `<div class="sub">보유 종목 ${hold.length}</div>`;
+  h += hold.length ? hold.map(autoCard).join("") : `<div class="at-box"><div class="at-line"><span style="color:var(--mu)">지금은 들고 있는 종목이 없어요. 신호가 오면 서버가 알아서 사요.</span></div></div>`;
+  if (B.queue && B.queue.length)
+    h += `<div class="sub">매수 예정 ${B.queue.length}</div><div class="at-box">${B.queue.map(q => `<div class="at-line"><span>${esc(q.n)}</span><span style="color:var(--mu)">${q.sc ? q.sc + "점 · 내일 시가" : esc(q.why || "")}</span></div>`).join("")}</div>`;
+  if (B.out && B.out.length)
+    h += `<div class="sub">손절 후 재매수 대기 ${B.out.length}</div><div class="at-box">${B.out.map(o => `<div class="at-line"><span>${esc(o.n)}<small>${o.days}일째 대기</small></span><span class="${ud(o.loss)}">${sgn(o.loss)}</span></div>`).join("")}</div>`;
+  if (B.hist && B.hist.length)
+    h += `<div class="sub">최근 끝난 거래</div><div class="at-box">${B.hist.map(x => `<div class="at-line"><span>${esc(x.n)}<small>${esc(x.s)} · ${esc(x.why || "")} · ${esc((x.d || "").slice(5))}${x.dry ? " · 기록모드" : ""}</small></span><span class="${ud(x.r)}" style="text-align:right;white-space:nowrap">${pc(x.r)}<small class="${ud(x.w)}">${sgn(x.w)}</small></span></div>`).join("")}</div>`;
+  $("#list").innerHTML = h;
+  document.querySelectorAll(".at-card").forEach(b => b.onclick = () => autoDetail(hold[+b.dataset.i]));
+}
+
+function autoDetail(x){
+  if (!x) return;
+  const m2 = x.s === "메인2";
+  const rows = [["전략", m2 ? "메인2 (1시간봉 돌파)" : "바닥매수 (다이버전스)"], ["수익률", `<span class="${ud(x.r)}">${pc(x.r)} (${sgn(x.w)})</span>`],
+    ["평가금액", won(x.v)], ["수량", x.q + "주"], [m2 ? "매수가" : "평균 단가", fmt(x.a)], ["현재가", fmt(x.p)],
+    ["손절선", `${fmt(x.stop)} (${pc((x.stop / x.p - 1) * 100)})`], ["매수 시각", esc(x.d || "-")]];
+  if (m2){ rows.push(["보유 봉 수", (x.bars || 0) + " / 35봉"]); rows.push(["목표가 (일봉 60일선)", x.tgt ? fmt(x.tgt) : "없음"]); }
+  else {
+    rows.push(["보유 일수", (x.days || 0) + "일"]);
+    if (x.peak) rows.push(["매수 후 최고가", fmt(x.peak)]);
+    if (x.arm) rows.push(["트레일링 시작 가격", fmt(x.arm)]);
+    if (x.sc) rows.push(["신호 점수", x.sc + "점"]);
+    if (x.dd) rows.push(["52주 고점 대비", "-" + x.dd + "%"]);
+    if (x.mr) rows.push(["월봉 RSI", x.mr]);
+    if (x.dep) rows.push(["5파 깊이", x.dep]);
+  }
+  $("#sheet").innerHTML = `<div style="padding:22px 18px 28px">
+    <div style="font-size:19px;font-weight:800">${esc(x.n)} <span style="color:var(--mu);font-size:13px;font-weight:600">${esc(x.c)}</span></div>
+    ${(x.f && x.f.length) ? `<div class="at-fl">${x.f.map(y => `<span>${esc(y)}</span>`).join("")}</div>` : ""}
+    <div class="at-kv">${rows.map(([k, v]) => `<span>${k}</span><b>${v}</b>`).join("")}</div>
+    <a class="at-link" href="https://m.stock.naver.com/domestic/stock/${esc(x.c)}/total">네이버 증권에서 재무·뉴스 보기</a>
+  </div>`;
+  showSheet();
+}
+
 function render(){
+  if (TAB === "auto"){ renderAuto(); return; }
   if (!DATA){ $("#list").innerHTML = `<div class="empty">아직 결과가 없어요.<br>스캐너가 한 번 돌고 나면 여기에 떠요.</div>`; $("#meta").textContent = ""; return; }
   const items = (DATA.items || []);
   const sigs = items.filter(x => x.type);
@@ -590,7 +742,7 @@ function openSettings(){
     </div>
     <div class="btns"><button class="btn" id="clr">예시로 보기</button><button class="btn p" id="sv">저장</button></div>`;
   $("#cx").onclick = closeSheet;
-  $("#sv").onclick = () => { const v = $("#repo").value.trim().replace(/^https?:\/\/github\.com\//, "").replace(/\/+$/, ""); setRepo(v); ls("ghtoken", $("#tok").value.trim()); setTopic($("#tpc").value.trim()); setLockNotif($("#lkn").checked); UNI = null; closeSheet(); toast("저장했어요"); load(); };
+  $("#sv").onclick = () => { const v = $("#repo").value.trim().replace(/^https?:\/\/github\.com\//, "").replace(/\/+$/, ""); setRepo(v); ls("ghtoken", $("#tok").value.trim()); setTopic($("#tpc").value.trim()); setLockNotif($("#lkn").checked); UNI = null; closeSheet(); toast("저장했어요"); loadAll(); };
   $("#clr").onclick = () => { setRepo(""); closeSheet(); load(); };
   showSheet();
 }
@@ -598,7 +750,8 @@ function openSettings(){
 function showSheet(){ $("#dim").classList.add("on"); $("#sheet").classList.add("on"); $("#sheet").scrollTop = 0; }
 function closeSheet(){ $("#dim").classList.remove("on"); $("#sheet").classList.remove("on"); }
 $("#dim").onclick = closeSheet;
-$("#rf").onclick = load;
+const loadAll = async () => { const a = loadBook().then(() => { if (TAB === "auto") render(); }); await load(); await a; };
+$("#rf").onclick = async () => { $("#rf").classList.add("spin"); try { await loadAll(); } finally { $("#rf").classList.remove("spin"); } };
 $("#set").onclick = openSettings;
 $("#srch").onclick = openSearch;
 document.querySelectorAll(".tab").forEach(b => b.onclick = () => { document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x === b)); TAB = b.dataset.t; render(); });
@@ -608,9 +761,13 @@ document.querySelectorAll(".chip[data-m]").forEach(b => b.onclick = () => { docu
 
 window.openCode = code => { if (DATA) openDetail(code); else PENDING = code; };
 window.onBack = () => { if ($("#sheet").classList.contains("on")) { closeSheet(); return true; } return false; };
-window.reload = load;
+window.reload = loadAll;
 try { const c = new URLSearchParams(location.search).get("code"); if (c) PENDING = c; } catch(e){}
-load();
+try { const c0 = JSON.parse(ls("bookcache")); if (c0) BOOK = c0; } catch(e){}
+if (!getTopic()){ TAB = "ready"; document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x.dataset.t === "ready")); }
+if (PENDING){ TAB = "ready"; document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x.dataset.t === "ready")); }
+render();
+loadAll();
 </script>
 </body>
 </html>
