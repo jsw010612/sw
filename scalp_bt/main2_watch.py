@@ -13,7 +13,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import numpy as np
@@ -88,12 +88,23 @@ def stock_record(h1: pd.DataFrame, d1: pd.DataFrame, idx_d: pd.DataFrame | None,
     )
 
 
-def next_trading_day(d: date) -> date:
-    """다음 평일 (공휴일은 서버가 증권사 휴장일 조회로 한 번 더 거름)"""
+def _next_weekday(d: date) -> date:
     n = d + timedelta(days=1)
     while n.weekday() >= 5:
         n += timedelta(days=1)
     return n
+
+
+def next_trading_day(last: date, now: datetime | None = None) -> date:
+    """감시목록을 쓸 날 = 데이터 마지막 날 다음 평일. 다만 그날이 이미 지났거나(평일 공휴일에 실행된 경우)
+    오늘인데 장이 끝난 시각이면 그다음 평일로 넘김. (그래도 휴일이면 다음 실행 때 다시 넘어감 —
+    서버는 '직전 거래일까지의 데이터로 만든 목록인지'를 따로 확인함)"""
+    now = now or datetime.now(timezone(timedelta(hours=9)))
+    today = now.date()
+    d = _next_weekday(last)
+    while d < today or (d == today and (now.hour, now.minute) >= (15, 30)):
+        d = _next_weekday(d)
+    return d
 
 
 def load_all(universe="scanner:200", min_value=2e9, download=False):
@@ -113,22 +124,29 @@ def load_all(universe="scanner:200", min_value=2e9, download=False):
 
 
 def build_watch(stocks, day: date) -> dict:
-    w = {"for_date": str(day), "made": datetime.now().strftime("%Y-%m-%d %H:%M"), "rule": MAIN2_KEY,
+    w = {"for_date": str(day), "made": datetime.now(timezone(timedelta(hours=9))).strftime("%Y-%m-%d %H:%M"), "rule": MAIN2_KEY,
          "params": {k: CFG[k] for k in ("brk_n", "brk_vol", "max_stop", "time_stop", "rs_min", "d_ext_max", "skip_first")},
          "stocks": {}, "d60": {}}
-    last_dates = []
+    recs = []
     for s in stocks:
         rec = stock_record(s["h1"], s["d1"], s["idx"], day)
-        if rec is None:
+        if rec is not None:
+            recs.append((s, rec))
+    last = max((r["last_bar"][:10] for _, r in recs), default=None)
+    stale = 0
+    for s, rec in recs:
+        # 1시간봉·일봉이 다른 종목보다 하루라도 늦은 종목(거래정지·데이터 누락)은 기준값이 어긋나므로 뺌
+        if rec["last_bar"][:10] != last or str(_d(s["d1"].index)[-1]) != last:
+            stale += 1
             continue
-        last_dates.append(rec["last_bar"][:10])
         if rec["d60"]:
             w["d60"][s["code"]] = rec["d60"]
         if s["tradable"] and rec["daily_ok"]:
             rec.update(name=s["name"], market=s["market"])
             w["stocks"][s["code"]] = rec
-    w["data_last_day"] = max(last_dates) if last_dates else None
+    w["data_last_day"] = last
     w["n_universe"] = len(stocks)
+    w["n_stale"] = stale
     w["n_watch"] = len(w["stocks"])
     return w
 
@@ -186,7 +204,7 @@ def main():
     w = build_watch(stocks, day)
     OUT.parent.mkdir(exist_ok=True)
     OUT.write_text(json.dumps(w, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    print(f"→ {OUT.relative_to(ROOT.parent)} · {day} 감시 {w['n_watch']}종목 / 전체 {w['n_universe']} · 데이터 마지막 {w['data_last_day']}")
+    print(f"→ {OUT.relative_to(ROOT.parent)} · {day} 감시 {w['n_watch']}종목 / 전체 {w['n_universe']} · 데이터 마지막 {w['data_last_day']} · 데이터 늦은 종목 {w['n_stale']}")
     for c, r in sorted(w["stocks"].items(), key=lambda x: -x[1]["value"])[:15]:
         print(f"   {c} {r['name']} 상대강도 {r['rs20']:+.1f}%p · 20선 대비 {r['d_ext']:+.1f}% · 구름(09시) {r['cloud'][0]}")
 
