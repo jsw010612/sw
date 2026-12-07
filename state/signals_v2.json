@@ -1,8 +1,49 @@
 {
- "updated": "2026-12-04 17:46",
- "market_date": "2026-12-04",
- "kospi_vs_120": -20.04,
+ "updated": "2026-12-07 18:01",
+ "market_date": "2026-12-07",
+ "kospi_vs_120": -20.01,
  "scanned": 2638,
  "errors": 0,
- "signals": []
+ "signals": [
+  {
+   "code": "353590",
+   "name": "오토앤",
+   "market": "KQ",
+   "date": "2026-12-07",
+   "close": 1428.0,
+   "l5p": 1171.0,
+   "levels": [
+    2439.73,
+    3282.32
+   ],
+   "score": 82.0,
+   "hiscore": true,
+   "val20": 0.17,
+   "dd52": 66.9,
+   "depth": 2.14,
+   "mrsi": 27.4,
+   "kgap": -20.01,
+   "weekly": true
+  },
+  {
+   "code": "260660",
+   "name": "알리코제약",
+   "market": "KQ",
+   "date": "2026-12-07",
+   "close": 1740.0,
+   "l5p": 1615.0,
+   "levels": [
+    3093.68,
+    3607.3
+   ],
+   "score": 81.0,
+   "hiscore": true,
+   "val20": 0.24,
+   "dd52": 69.8,
+   "depth": 1.59,
+   "mrsi": 22.3,
+   "kgap": -20.01,
+   "weekly": true
+  }
+ ]
 }
