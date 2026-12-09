@@ -1,404 +1,222 @@
 {
- "date": "2026-12-08",
+ "date": "2026-12-09",
  "items": [
   {
    "code": "033780",
    "name": "KT&G",
    "market": "KS",
-   "cap": 175751,
-   "d_rsi": 34.4
+   "cap": 175959,
+   "d_rsi": 35.9
   },
   {
    "code": "010950",
    "name": "S-Oil",
    "market": "KS",
-   "cap": 113146,
-   "d_rsi": 38.7
-  },
-  {
-   "code": "175330",
-   "name": "JB금융지주",
-   "market": "KS",
-   "cap": 44952,
-   "d_rsi": 37.6
+   "cap": 113596,
+   "d_rsi": 39.1
   },
   {
    "code": "028300",
    "name": "HLB",
    "market": "KQ",
-   "cap": 37119,
-   "d_rsi": 38.0
+   "cap": 37552,
+   "d_rsi": 39.3
+  },
+  {
+   "code": "039030",
+   "name": "이오테크닉스",
+   "market": "KQ",
+   "cap": 35603,
+   "d_rsi": 39.9
   },
   {
    "code": "095340",
    "name": "ISC",
    "market": "KQ",
-   "cap": 24419,
-   "d_rsi": 39.9
-  },
-  {
-   "code": "131290",
-   "name": "티에스이",
-   "market": "KQ",
-   "cap": 16968,
-   "d_rsi": 38.5
+   "cap": 23995,
+   "d_rsi": 39.1
   },
   {
    "code": "087010",
    "name": "펩트론",
    "market": "KQ",
-   "cap": 15273,
-   "d_rsi": 30.0
-  },
-  {
-   "code": "214150",
-   "name": "클래시스",
-   "market": "KQ",
-   "cap": 14156,
-   "d_rsi": 38.8
-  },
-  {
-   "code": "214370",
-   "name": "케어젠",
-   "market": "KQ",
-   "cap": 13724,
-   "d_rsi": 37.9
-  },
-  {
-   "code": "007390",
-   "name": "네이처셀",
-   "market": "KQ",
-   "cap": 12655,
-   "d_rsi": 37.2
-  },
-  {
-   "code": "290650",
-   "name": "엘앤씨바이오",
-   "market": "KQ",
-   "cap": 12466,
-   "d_rsi": 39.8
-  },
-  {
-   "code": "039200",
-   "name": "오스코텍",
-   "market": "KQ",
-   "cap": 11363,
-   "d_rsi": 38.1
-  },
-  {
-   "code": "069620",
-   "name": "대웅제약",
-   "market": "KS",
-   "cap": 10764,
-   "d_rsi": 39.1
-  },
-  {
-   "code": "006120",
-   "name": "SK디스커버리",
-   "market": "KS",
-   "cap": 9665,
-   "d_rsi": 33.7
+   "cap": 16206,
+   "d_rsi": 31.7
   },
   {
    "code": "330590",
    "name": "롯데리츠",
    "market": "KS",
-   "cap": 9637,
-   "d_rsi": 35.5
+   "cap": 9724,
+   "d_rsi": 36.2
+  },
+  {
+   "code": "006120",
+   "name": "SK디스커버리",
+   "market": "KS",
+   "cap": 9578,
+   "d_rsi": 33.0
   },
   {
    "code": "183300",
    "name": "코미코",
    "market": "KQ",
-   "cap": 7910,
-   "d_rsi": 39.2
+   "cap": 7992,
+   "d_rsi": 39.8
   },
   {
    "code": "950160",
    "name": "코오롱티슈진",
    "market": "KQ",
-   "cap": 7418,
-   "d_rsi": 29.1
+   "cap": 7622,
+   "d_rsi": 30.5
   },
   {
    "code": "009240",
    "name": "한샘",
    "market": "KS",
-   "cap": 7072,
-   "d_rsi": 27.4
+   "cap": 7201,
+   "d_rsi": 32.2
   },
   {
    "code": "032350",
    "name": "롯데관광개발",
    "market": "KS",
-   "cap": 6896,
-   "d_rsi": 37.5
-  },
-  {
-   "code": "365550",
-   "name": "ESR켄달스퀘어리츠",
-   "market": "KS",
-   "cap": 6411,
-   "d_rsi": 37.9
-  },
-  {
-   "code": "445680",
-   "name": "큐리옥스바이오시스템즈",
-   "market": "KQ",
-   "cap": 6320,
-   "d_rsi": 37.5
+   "cap": 6984,
+   "d_rsi": 38.1
   },
   {
    "code": "425420",
    "name": "티에프이",
    "market": "KQ",
-   "cap": 5988,
-   "d_rsi": 36.6
-  },
-  {
-   "code": "002350",
-   "name": "넥센타이어",
-   "market": "KS",
-   "cap": 5167,
-   "d_rsi": 36.6
-  },
-  {
-   "code": "225570",
-   "name": "넥슨게임즈",
-   "market": "KQ",
-   "cap": 4749,
-   "d_rsi": 38.2
-  },
-  {
-   "code": "213420",
-   "name": "덕산네오룩스",
-   "market": "KQ",
-   "cap": 4688,
-   "d_rsi": 39.2
-  },
-  {
-   "code": "448730",
-   "name": "삼성FN리츠",
-   "market": "KS",
-   "cap": 4628,
-   "d_rsi": 35.7
-  },
-  {
-   "code": "034950",
-   "name": "한국기업평가",
-   "market": "KQ",
-   "cap": 4441,
-   "d_rsi": 38.7
+   "cap": 6062,
+   "d_rsi": 37.0
   },
   {
    "code": "069260",
    "name": "TKG휴켐스",
    "market": "KS",
-   "cap": 4439,
-   "d_rsi": 28.7
+   "cap": 4525,
+   "d_rsi": 33.0
   },
   {
    "code": "219130",
    "name": "타이거일렉",
    "market": "KQ",
-   "cap": 4407,
-   "d_rsi": 38.3
+   "cap": 4471,
+   "d_rsi": 39.4
   },
   {
    "code": "009410",
    "name": "태영건설",
    "market": "KS",
-   "cap": 4404,
-   "d_rsi": 27.3
+   "cap": 4427,
+   "d_rsi": 32.1
   },
   {
    "code": "114090",
    "name": "GKL",
    "market": "KS",
-   "cap": 4237,
-   "d_rsi": 35.9
-  },
-  {
-   "code": "035890",
-   "name": "서희건설",
-   "market": "KQ",
-   "cap": 3762,
+   "cap": 4311,
    "d_rsi": 39.0
   },
   {
    "code": "214430",
    "name": "아이쓰리시스템",
    "market": "KQ",
-   "cap": 3741,
-   "d_rsi": 38.2
-  },
-  {
-   "code": "078130",
-   "name": "에스엠국일",
-   "market": "KQ",
-   "cap": 3585,
-   "d_rsi": 37.6
-  },
-  {
-   "code": "095660",
-   "name": "네오위즈",
-   "market": "KQ",
-   "cap": 3341,
-   "d_rsi": 39.5
+   "cap": 3792,
+   "d_rsi": 39.4
   },
   {
    "code": "041190",
    "name": "우리기술투자",
    "market": "KQ",
-   "cap": 3272,
-   "d_rsi": 37.7
+   "cap": 3324,
+   "d_rsi": 39.1
   },
   {
    "code": "078350",
    "name": "한양디지텍",
    "market": "KQ",
-   "cap": 3003,
-   "d_rsi": 38.4
+   "cap": 3008,
+   "d_rsi": 38.5
   },
   {
-   "code": "105630",
-   "name": "한세실업",
+   "code": "005430",
+   "name": "한국공항",
    "market": "KS",
-   "cap": 2988,
-   "d_rsi": 37.7
-  },
-  {
-   "code": "047920",
-   "name": "HLB제약",
-   "market": "KQ",
-   "cap": 2945,
-   "d_rsi": 39.1
-  },
-  {
-   "code": "183190",
-   "name": "아세아시멘트",
-   "market": "KS",
-   "cap": 2900,
-   "d_rsi": 39.9
+   "cap": 3005,
+   "d_rsi": 39.4
   },
   {
    "code": "080580",
    "name": "오킨스전자",
    "market": "KQ",
-   "cap": 2875,
-   "d_rsi": 39.3
-  },
-  {
-   "code": "272290",
-   "name": "이녹스첨단소재",
-   "market": "KQ",
-   "cap": 2787,
-   "d_rsi": 39.4
-  },
-  {
-   "code": "200470",
-   "name": "에이팩트",
-   "market": "KQ",
-   "cap": 2744,
-   "d_rsi": 35.9
+   "cap": 2902,
+   "d_rsi": 39.8
   },
   {
    "code": "067630",
    "name": "HLB생명과학",
    "market": "KQ",
-   "cap": 2719,
-   "d_rsi": 37.9
+   "cap": 2774,
+   "d_rsi": 39.8
+  },
+  {
+   "code": "200470",
+   "name": "에이팩트",
+   "market": "KQ",
+   "cap": 2768,
+   "d_rsi": 36.7
+  },
+  {
+   "code": "241770",
+   "name": "메카로",
+   "market": "KQ",
+   "cap": 2767,
+   "d_rsi": 38.6
+  },
+  {
+   "code": "036620",
+   "name": "감성코퍼레이션",
+   "market": "KQ",
+   "cap": 2757,
+   "d_rsi": 36.9
   },
   {
    "code": "309710",
    "name": "아이티켐",
    "market": "KQ",
    "cap": 2684,
-   "d_rsi": 33.3
-  },
-  {
-   "code": "036620",
-   "name": "감성코퍼레이션",
-   "market": "KQ",
-   "cap": 2681,
-   "d_rsi": 32.4
-  },
-  {
-   "code": "016800",
-   "name": "퍼시스",
-   "market": "KS",
-   "cap": 2645,
-   "d_rsi": 38.6
-  },
-  {
-   "code": "241770",
-   "name": "메카로",
-   "market": "KQ",
-   "cap": 2584,
-   "d_rsi": 30.5
-  },
-  {
-   "code": "123890",
-   "name": "한국자산신탁",
-   "market": "KS",
-   "cap": 2582,
-   "d_rsi": 39.8
-  },
-  {
-   "code": "215600",
-   "name": "신라젠",
-   "market": "KQ",
-   "cap": 2538,
-   "d_rsi": 37.7
-  },
-  {
-   "code": "381970",
-   "name": "KG모빌리티플랫폼",
-   "market": "KS",
-   "cap": 2470,
-   "d_rsi": 37.2
-  },
-  {
-   "code": "010955",
-   "name": "S-Oil우",
-   "market": "KS",
-   "cap": 2465,
-   "d_rsi": 39.8
-  },
-  {
-   "code": "441270",
-   "name": "파인엠텍",
-   "market": "KQ",
-   "cap": 2437,
-   "d_rsi": 36.2
+   "d_rsi": 33.6
   },
   {
    "code": "098120",
    "name": "마이크로컨텍솔",
    "market": "KQ",
-   "cap": 2427,
-   "d_rsi": 36.3
+   "cap": 2502,
+   "d_rsi": 38.1
+  },
+  {
+   "code": "441270",
+   "name": "파인엠텍",
+   "market": "KQ",
+   "cap": 2463,
+   "d_rsi": 36.5
+  },
+  {
+   "code": "010955",
+   "name": "S-Oil우",
+   "market": "KS",
+   "cap": 2453,
+   "d_rsi": 38.5
   },
   {
    "code": "071200",
    "name": "인피니트헬스케어",
    "market": "KQ",
-   "cap": 2401,
-   "d_rsi": 33.9
-  },
-  {
-   "code": "051500",
-   "name": "CJ프레시웨이",
-   "market": "KQ",
-   "cap": 2392,
-   "d_rsi": 39.2
-  },
-  {
-   "code": "018000",
-   "name": "유니슨",
-   "market": "KQ",
-   "cap": 2376,
-   "d_rsi": 35.4
+   "cap": 2430,
+   "d_rsi": 34.6
   },
   {
    "code": "348950",
@@ -411,64 +229,22 @@
    "code": "008730",
    "name": "율촌화학",
    "market": "KS",
-   "cap": 2227,
-   "d_rsi": 36.4
+   "cap": 2242,
+   "d_rsi": 37.7
   },
   {
    "code": "472850",
    "name": "폰드그룹",
    "market": "KQ",
-   "cap": 2047,
-   "d_rsi": 35.7
-  },
-  {
-   "code": "092460",
-   "name": "한라IMS",
-   "market": "KQ",
-   "cap": 1997,
-   "d_rsi": 37.3
-  },
-  {
-   "code": "228760",
-   "name": "지노믹트리",
-   "market": "KQ",
-   "cap": 1964,
-   "d_rsi": 38.1
-  },
-  {
-   "code": "136490",
-   "name": "선진",
-   "market": "KS",
-   "cap": 1902,
-   "d_rsi": 39.4
-  },
-  {
-   "code": "334890",
-   "name": "이지스밸류플러스리츠",
-   "market": "KS",
-   "cap": 1875,
-   "d_rsi": 35.4
-  },
-  {
-   "code": "091700",
-   "name": "파트론",
-   "market": "KQ",
-   "cap": 1835,
-   "d_rsi": 38.7
-  },
-  {
-   "code": "348370",
-   "name": "엔켐",
-   "market": "KQ",
-   "cap": 1823,
-   "d_rsi": 29.8
+   "cap": 2075,
+   "d_rsi": 38.0
   },
   {
    "code": "036890",
    "name": "진성티이씨",
    "market": "KQ",
-   "cap": 1809,
-   "d_rsi": 36.9
+   "cap": 1833,
+   "d_rsi": 38.8
   },
   {
    "code": "900140",
@@ -478,221 +254,116 @@
    "d_rsi": 25.7
   },
   {
-   "code": "151860",
-   "name": "KG에코솔루션",
-   "market": "KQ",
-   "cap": 1771,
-   "d_rsi": 39.3
-  },
-  {
    "code": "035150",
    "name": "백산",
    "market": "KS",
-   "cap": 1726,
-   "d_rsi": 28.4
-  },
-  {
-   "code": "180400",
-   "name": "DXVX",
-   "market": "KQ",
-   "cap": 1706,
-   "d_rsi": 34.8
+   "cap": 1748,
+   "d_rsi": 30.7
   },
   {
    "code": "042520",
    "name": "한스바이오메드",
    "market": "KQ",
-   "cap": 1687,
-   "d_rsi": 35.1
+   "cap": 1718,
+   "d_rsi": 36.1
   },
   {
-   "code": "088260",
-   "name": "이리츠코크렙",
-   "market": "KS",
-   "cap": 1666,
-   "d_rsi": 27.1
+   "code": "348370",
+   "name": "엔켐",
+   "market": "KQ",
+   "cap": 1705,
+   "d_rsi": 28.5
   },
   {
    "code": "102460",
    "name": "이연제약",
    "market": "KS",
-   "cap": 1656,
-   "d_rsi": 33.9
+   "cap": 1675,
+   "d_rsi": 37.5
   },
   {
-   "code": "351320",
-   "name": "넥사다이내믹스",
-   "market": "KQ",
-   "cap": 1638,
-   "d_rsi": 33.3
-  },
-  {
-   "code": "405100",
-   "name": "큐알티",
-   "market": "KQ",
-   "cap": 1595,
-   "d_rsi": 39.8
+   "code": "088260",
+   "name": "이리츠코크렙",
+   "market": "KS",
+   "cap": 1618,
+   "d_rsi": 24.9
   },
   {
    "code": "365270",
    "name": "큐라클",
    "market": "KQ",
-   "cap": 1560,
-   "d_rsi": 38.8
-  },
-  {
-   "code": "307180",
-   "name": "아이엘",
-   "market": "KQ",
-   "cap": 1510,
-   "d_rsi": 39.0
+   "cap": 1578,
+   "d_rsi": 39.9
   },
   {
    "code": "377190",
    "name": "디앤디플랫폼리츠",
    "market": "KS",
-   "cap": 1457,
-   "d_rsi": 35.8
+   "cap": 1450,
+   "d_rsi": 36.1
   },
   {
    "code": "085910",
    "name": "네오티스",
    "market": "KQ",
-   "cap": 1432,
-   "d_rsi": 36.1
+   "cap": 1428,
+   "d_rsi": 35.8
   },
   {
    "code": "446540",
    "name": "메가터치",
    "market": "KQ",
-   "cap": 1413,
-   "d_rsi": 37.4
+   "cap": 1428,
+   "d_rsi": 38.7
   },
   {
    "code": "061970",
    "name": "LB세미콘",
    "market": "KQ",
-   "cap": 1409,
-   "d_rsi": 38.3
-  },
-  {
-   "code": "002170",
-   "name": "SYTS",
-   "market": "KS",
-   "cap": 1400,
-   "d_rsi": 29.9
+   "cap": 1412,
+   "d_rsi": 38.6
   },
   {
    "code": "002420",
    "name": "우양피앤엘",
    "market": "KS",
-   "cap": 1370,
-   "d_rsi": 38.7
-  },
-  {
-   "code": "084990",
-   "name": "헬릭스미스",
-   "market": "KQ",
-   "cap": 1367,
-   "d_rsi": 37.3
-  },
-  {
-   "code": "004970",
-   "name": "신라교역",
-   "market": "KS",
-   "cap": 1360,
-   "d_rsi": 39.5
-  },
-  {
-   "code": "102940",
-   "name": "코오롱생명과학",
-   "market": "KQ",
-   "cap": 1326,
-   "d_rsi": 30.8
-  },
-  {
-   "code": "004080",
-   "name": "신흥",
-   "market": "KS",
-   "cap": 1282,
-   "d_rsi": 37.0
+   "cap": 1376,
+   "d_rsi": 39.2
   },
   {
    "code": "000490",
    "name": "대동",
    "market": "KS",
-   "cap": 1274,
-   "d_rsi": 28.0
-  },
-  {
-   "code": "205500",
-   "name": "원",
-   "market": "KQ",
-   "cap": 1264,
-   "d_rsi": 39.7
-  },
-  {
-   "code": "314130",
-   "name": "지놈앤컴퍼니",
-   "market": "KQ",
-   "cap": 1255,
-   "d_rsi": 35.4
-  },
-  {
-   "code": "020120",
-   "name": "키다리스튜디오",
-   "market": "KS",
-   "cap": 1227,
-   "d_rsi": 39.4
-  },
-  {
-   "code": "003720",
-   "name": "삼영",
-   "market": "KS",
-   "cap": 1224,
-   "d_rsi": 38.9
-  },
-  {
-   "code": "293780",
-   "name": "압타바이오",
-   "market": "KQ",
-   "cap": 1194,
-   "d_rsi": 39.4
+   "cap": 1366,
+   "d_rsi": 35.9
   },
   {
    "code": "003520",
    "name": "영진약품",
    "market": "KS",
-   "cap": 1176,
-   "d_rsi": 31.7
+   "cap": 1267,
+   "d_rsi": 38.8
   },
   {
-   "code": "210980",
-   "name": "SK디앤디",
+   "code": "004080",
+   "name": "신흥",
    "market": "KS",
-   "cap": 1174,
-   "d_rsi": 38.4
+   "cap": 1261,
+   "d_rsi": 31.5
+  },
+  {
+   "code": "205500",
+   "name": "원",
+   "market": "KQ",
+   "cap": 1241,
+   "d_rsi": 37.4
   },
   {
    "code": "386380",
    "name": "스카이랩스",
    "market": "KQ",
-   "cap": 1144,
-   "d_rsi": 33.2
-  },
-  {
-   "code": "290690",
-   "name": "아리바이오홀딩스",
-   "market": "KQ",
-   "cap": 1104,
-   "d_rsi": 37.0
-  },
-  {
-   "code": "179880",
-   "name": "멜콘",
-   "market": "KQ",
-   "cap": 1104,
-   "d_rsi": 39.5
+   "cap": 1159,
+   "d_rsi": 33.9
   },
   {
    "code": "080420",
@@ -702,459 +373,263 @@
    "d_rsi": 39.8
   },
   {
-   "code": "900300",
-   "name": "오가닉티코스메틱",
+   "code": "290690",
+   "name": "아리바이오홀딩스",
+   "market": "KQ",
+   "cap": 1093,
+   "d_rsi": 36.6
+  },
+  {
+   "code": "179880",
+   "name": "멜콘",
    "market": "KQ",
    "cap": 1091,
-   "d_rsi": 34.3
+   "d_rsi": 39.4
   },
   {
    "code": "228850",
    "name": "레이언스",
    "market": "KQ",
-   "cap": 1072,
-   "d_rsi": 33.6
+   "cap": 1090,
+   "d_rsi": 37.2
   },
   {
-   "code": "266690",
-   "name": "덕산넵코어스",
+   "code": "900300",
+   "name": "오가닉티코스메틱",
    "market": "KQ",
-   "cap": 1037,
-   "d_rsi": 35.2
+   "cap": 1081,
+   "d_rsi": 33.6
   },
   {
    "code": "241590",
    "name": "화승엔터프라이즈",
    "market": "KS",
-   "cap": 1032,
-   "d_rsi": 33.7
+   "cap": 1043,
+   "d_rsi": 34.3
   },
   {
-   "code": "089470",
-   "name": "HDC현대EP",
-   "market": "KS",
-   "cap": 1027,
-   "d_rsi": 38.6
-  },
-  {
-   "code": "048870",
-   "name": "시너지이노베이션",
+   "code": "115450",
+   "name": "HLB테라퓨틱스",
    "market": "KQ",
-   "cap": 1015,
-   "d_rsi": 36.9
-  },
-  {
-   "code": "009780",
-   "name": "엠에스씨",
-   "market": "KQ",
-   "cap": 994,
-   "d_rsi": 32.4
+   "cap": 1002,
+   "d_rsi": 25.9
   },
   {
    "code": "246720",
    "name": "아스타",
    "market": "KQ",
    "cap": 994,
-   "d_rsi": 29.0
-  },
-  {
-   "code": "115450",
-   "name": "HLB테라퓨틱스",
-   "market": "KQ",
-   "cap": 980,
-   "d_rsi": 24.9
-  },
-  {
-   "code": "146320",
-   "name": "비씨엔씨",
-   "market": "KQ",
-   "cap": 976,
-   "d_rsi": 38.0
+   "d_rsi": 31.5
   },
   {
    "code": "002210",
    "name": "동성제약",
    "market": "KS",
-   "cap": 968,
+   "cap": 961,
    "d_rsi": 37.9
-  },
-  {
-   "code": "318060",
-   "name": "그래피",
-   "market": "KQ",
-   "cap": 957,
-   "d_rsi": 38.7
-  },
-  {
-   "code": "051360",
-   "name": "토비스",
-   "market": "KQ",
-   "cap": 951,
-   "d_rsi": 37.6
-  },
-  {
-   "code": "322510",
-   "name": "제이엘케이",
-   "market": "KQ",
-   "cap": 926,
-   "d_rsi": 39.5
-  },
-  {
-   "code": "013520",
-   "name": "화승코퍼레이션",
-   "market": "KS",
-   "cap": 916,
-   "d_rsi": 31.4
-  },
-  {
-   "code": "255440",
-   "name": "야스",
-   "market": "KQ",
-   "cap": 915,
-   "d_rsi": 37.5
   },
   {
    "code": "486510",
    "name": "글로벌테크놀로지",
    "market": "KQ",
-   "cap": 906,
-   "d_rsi": 37.6
+   "cap": 918,
+   "d_rsi": 38.4
   },
   {
-   "code": "105330",
-   "name": "케이엔더블유",
+   "code": "255440",
+   "name": "야스",
    "market": "KQ",
-   "cap": 849,
-   "d_rsi": 37.4
+   "cap": 913,
+   "d_rsi": 37.7
+  },
+  {
+   "code": "322510",
+   "name": "제이엘케이",
+   "market": "KQ",
+   "cap": 912,
+   "d_rsi": 38.4
   },
   {
    "code": "049180",
    "name": "셀루메드",
    "market": "KQ",
    "cap": 840,
-   "d_rsi": 32.6
-  },
-  {
-   "code": "183490",
-   "name": "엔지켐생명과학",
-   "market": "KQ",
-   "cap": 838,
-   "d_rsi": 38.7
+   "d_rsi": 34.4
   },
   {
    "code": "366030",
    "name": "나인앤컴퍼니",
    "market": "KQ",
    "cap": 818,
-   "d_rsi": 33.9
-  },
-  {
-   "code": "334970",
-   "name": "프레스티지바이오로직스",
-   "market": "KQ",
-   "cap": 798,
-   "d_rsi": 32.0
+   "d_rsi": 34.0
   },
   {
    "code": "308080",
    "name": "바이젠셀",
    "market": "KQ",
-   "cap": 796,
-   "d_rsi": 35.5
+   "cap": 809,
+   "d_rsi": 37.7
+  },
+  {
+   "code": "334970",
+   "name": "프레스티지바이오로직스",
+   "market": "KQ",
+   "cap": 806,
+   "d_rsi": 32.8
   },
   {
    "code": "106190",
    "name": "하이텍팜",
    "market": "KQ",
-   "cap": 752,
-   "d_rsi": 31.3
+   "cap": 760,
+   "d_rsi": 31.8
   },
   {
    "code": "298540",
    "name": "더네이쳐홀딩스",
    "market": "KQ",
-   "cap": 737,
-   "d_rsi": 29.5
-  },
-  {
-   "code": "355150",
-   "name": "코스텍시스",
-   "market": "KQ",
-   "cap": 731,
-   "d_rsi": 39.0
-  },
-  {
-   "code": "185490",
-   "name": "아이진",
-   "market": "KQ",
-   "cap": 706,
-   "d_rsi": 35.5
+   "cap": 752,
+   "d_rsi": 36.3
   },
   {
    "code": "317770",
    "name": "엑스페릭스",
    "market": "KQ",
-   "cap": 684,
-   "d_rsi": 33.8
+   "cap": 708,
+   "d_rsi": 32.9
   },
   {
-   "code": "217190",
-   "name": "제너셈",
+   "code": "109740",
+   "name": "디에스케이",
    "market": "KQ",
-   "cap": 680,
-   "d_rsi": 39.8
-  },
-  {
-   "code": "096775",
-   "name": "SK이노베이션우",
-   "market": "KS",
-   "cap": 673,
+   "cap": 695,
    "d_rsi": 39.6
-  },
-  {
-   "code": "069730",
-   "name": "DSR제강",
-   "market": "KS",
-   "cap": 672,
-   "d_rsi": 38.2
-  },
-  {
-   "code": "208140",
-   "name": "정다운",
-   "market": "KQ",
-   "cap": 670,
-   "d_rsi": 38.8
   },
   {
    "code": "387690",
    "name": "레메디",
    "market": "KQ",
-   "cap": 666,
-   "d_rsi": 35.3
-  },
-  {
-   "code": "311320",
-   "name": "지오엘리먼트",
-   "market": "KQ",
-   "cap": 666,
-   "d_rsi": 39.1
-  },
-  {
-   "code": "054670",
-   "name": "대한뉴팜",
-   "market": "KQ",
-   "cap": 654,
-   "d_rsi": 36.5
+   "cap": 671,
+   "d_rsi": 35.6
   },
   {
    "code": "338100",
    "name": "NH프라임리츠",
    "market": "KS",
-   "cap": 644,
-   "d_rsi": 27.6
+   "cap": 648,
+   "d_rsi": 30.3
   },
   {
    "code": "012700",
    "name": "리드코프",
    "market": "KQ",
-   "cap": 634,
-   "d_rsi": 36.4
-  },
-  {
-   "code": "168330",
-   "name": "내츄럴엔도텍",
-   "market": "KQ",
-   "cap": 624,
-   "d_rsi": 35.6
+   "cap": 642,
+   "d_rsi": 37.6
   },
   {
    "code": "063080",
    "name": "컴투스홀딩스",
    "market": "KQ",
-   "cap": 620,
-   "d_rsi": 33.9
+   "cap": 632,
+   "d_rsi": 35.8
   },
   {
-   "code": "291650",
-   "name": "츌립앤사이언스",
+   "code": "168330",
+   "name": "내츄럴엔도텍",
    "market": "KQ",
-   "cap": 609,
-   "d_rsi": 39.7
-  },
-  {
-   "code": "153710",
-   "name": "옵티팜",
-   "market": "KQ",
-   "cap": 602,
-   "d_rsi": 39.1
-  },
-  {
-   "code": "024900",
-   "name": "디와이덕양",
-   "market": "KS",
-   "cap": 599,
-   "d_rsi": 38.1
+   "cap": 632,
+   "d_rsi": 39.0
   },
   {
    "code": "065510",
    "name": "휴비츠",
    "market": "KQ",
-   "cap": 599,
-   "d_rsi": 28.6
-  },
-  {
-   "code": "109070",
-   "name": "주성코퍼레이션",
-   "market": "KS",
-   "cap": 592,
-   "d_rsi": 36.1
+   "cap": 615,
+   "d_rsi": 36.2
   },
   {
    "code": "003580",
    "name": "HLB글로벌",
    "market": "KS",
-   "cap": 592,
-   "d_rsi": 31.4
+   "cap": 605,
+   "d_rsi": 33.8
+  },
+  {
+   "code": "109070",
+   "name": "주성코퍼레이션",
+   "market": "KS",
+   "cap": 602,
+   "d_rsi": 39.1
+  },
+  {
+   "code": "291650",
+   "name": "츌립앤사이언스",
+   "market": "KQ",
+   "cap": 602,
+   "d_rsi": 36.0
+  },
+  {
+   "code": "149980",
+   "name": "하이로닉",
+   "market": "KQ",
+   "cap": 602,
+   "d_rsi": 37.3
   },
   {
    "code": "214260",
    "name": "라파스",
    "market": "KQ",
-   "cap": 584,
-   "d_rsi": 34.3
+   "cap": 593,
+   "d_rsi": 36.7
   },
   {
    "code": "001020",
    "name": "페이퍼코리아",
    "market": "KS",
-   "cap": 577,
-   "d_rsi": 35.8
+   "cap": 582,
+   "d_rsi": 37.1
   },
   {
    "code": "000440",
    "name": "중앙에너비스",
    "market": "KQ",
-   "cap": 575,
-   "d_rsi": 34.0
-  },
-  {
-   "code": "000230",
-   "name": "일동홀딩스",
-   "market": "KS",
-   "cap": 574,
-   "d_rsi": 36.7
-  },
-  {
-   "code": "024740",
-   "name": "한일단조",
-   "market": "KQ",
-   "cap": 571,
-   "d_rsi": 39.9
-  },
-  {
-   "code": "128660",
-   "name": "피제이메탈",
-   "market": "KQ",
-   "cap": 558,
-   "d_rsi": 39.0
+   "cap": 580,
+   "d_rsi": 37.1
   },
   {
    "code": "340930",
    "name": "성원에너텍",
    "market": "KQ",
    "cap": 555,
-   "d_rsi": 32.2
-  },
-  {
-   "code": "048430",
-   "name": "유라테크",
-   "market": "KQ",
-   "cap": 554,
-   "d_rsi": 35.9
-  },
-  {
-   "code": "084730",
-   "name": "팅크웨어",
-   "market": "KQ",
-   "cap": 550,
-   "d_rsi": 36.9
-  },
-  {
-   "code": "111110",
-   "name": "호전실업",
-   "market": "KS",
-   "cap": 549,
-   "d_rsi": 35.9
+   "d_rsi": 33.3
   },
   {
    "code": "117670",
    "name": "알파칩스",
    "market": "KQ",
-   "cap": 546,
-   "d_rsi": 36.9
-  },
-  {
-   "code": "079980",
-   "name": "휴비스",
-   "market": "KS",
-   "cap": 545,
-   "d_rsi": 36.9
-  },
-  {
-   "code": "058820",
-   "name": "CMG제약",
-   "market": "KQ",
-   "cap": 530,
-   "d_rsi": 37.5
-  },
-  {
-   "code": "278650",
-   "name": "HLB바이오스텝",
-   "market": "KQ",
-   "cap": 527,
-   "d_rsi": 36.4
+   "cap": 549,
+   "d_rsi": 36.8
   },
   {
    "code": "187420",
    "name": "HLB제넥스",
    "market": "KQ",
-   "cap": 526,
-   "d_rsi": 35.6
+   "cap": 531,
+   "d_rsi": 37.0
   },
   {
-   "code": "303810",
-   "name": "동국생명과학",
+   "code": "278650",
+   "name": "HLB바이오스텝",
    "market": "KQ",
-   "cap": 512,
-   "d_rsi": 38.2
+   "cap": 526,
+   "d_rsi": 36.4
   },
   {
    "code": "393970",
    "name": "대진첨단소재",
    "market": "KQ",
    "cap": 504,
-   "d_rsi": 20.2
-  },
-  {
-   "code": "382480",
-   "name": "지아이텍",
-   "market": "KQ",
-   "cap": 499,
-   "d_rsi": 37.9
-  },
-  {
-   "code": "072130",
-   "name": "유엔젤",
-   "market": "KS",
-   "cap": 498,
-   "d_rsi": 36.3
-  },
-  {
-   "code": "007280",
-   "name": "한국특강",
-   "market": "KS",
-   "cap": 489,
-   "d_rsi": 37.0
+   "d_rsi": 21.9
   },
   {
    "code": "011000",
@@ -1164,137 +639,123 @@
    "d_rsi": 27.5
   },
   {
-   "code": "123010",
-   "name": "MSDI",
-   "market": "KQ",
+   "code": "072130",
+   "name": "유엔젤",
+   "market": "KS",
    "cap": 485,
-   "d_rsi": 38.8
-  },
-  {
-   "code": "048550",
-   "name": "SM C&C",
-   "market": "KQ",
-   "cap": 476,
-   "d_rsi": 27.4
+   "d_rsi": 35.1
   },
   {
    "code": "417030",
    "name": "니어스랩",
    "market": "KQ",
-   "cap": 473,
-   "d_rsi": 31.5
+   "cap": 485,
+   "d_rsi": 32.4
+  },
+  {
+   "code": "048550",
+   "name": "SM C&C",
+   "market": "KQ",
+   "cap": 482,
+   "d_rsi": 28.3
   },
   {
    "code": "023440",
    "name": "제이스코홀딩스",
    "market": "KQ",
    "cap": 470,
-   "d_rsi": 22.4
-  },
-  {
-   "code": "950200",
-   "name": "소마젠",
-   "market": "KQ",
-   "cap": 469,
-   "d_rsi": 39.3
+   "d_rsi": 23.7
   },
   {
    "code": "069460",
    "name": "대호에이엘",
    "market": "KS",
    "cap": 463,
-   "d_rsi": 38.0
+   "d_rsi": 38.4
   },
   {
    "code": "352910",
    "name": "오비고",
    "market": "KQ",
-   "cap": 457,
-   "d_rsi": 30.3
+   "cap": 456,
+   "d_rsi": 31.6
   },
   {
-   "code": "000950",
-   "name": "전방",
-   "market": "KS",
-   "cap": 455,
-   "d_rsi": 37.0
+   "code": "091440",
+   "name": "한울소재과학",
+   "market": "KQ",
+   "cap": 448,
+   "d_rsi": 28.1
   },
   {
-   "code": "051980",
-   "name": "중앙첨단소재",
+   "code": "331920",
+   "name": "셀레믹스",
    "market": "KQ",
    "cap": 444,
-   "d_rsi": 30.0
+   "d_rsi": 31.1
   },
   {
    "code": "288330",
    "name": "파라택시스코리아",
    "market": "KQ",
    "cap": 441,
-   "d_rsi": 31.1
+   "d_rsi": 32.0
   },
   {
    "code": "900110",
    "name": "딥커머스",
    "market": "KQ",
-   "cap": 439,
-   "d_rsi": 34.1
+   "cap": 435,
+   "d_rsi": 33.3
+  },
+  {
+   "code": "050120",
+   "name": "ES큐브",
+   "market": "KQ",
+   "cap": 435,
+   "d_rsi": 38.8
   },
   {
    "code": "290660",
    "name": "다이나믹솔루션",
    "market": "KQ",
+   "cap": 435,
+   "d_rsi": 37.7
+  },
+  {
+   "code": "051980",
+   "name": "중앙첨단소재",
+   "market": "KQ",
    "cap": 434,
-   "d_rsi": 38.2
-  },
-  {
-   "code": "331920",
-   "name": "셀레믹스",
-   "market": "KQ",
-   "cap": 427,
-   "d_rsi": 30.1
-  },
-  {
-   "code": "219550",
-   "name": "디와이디",
-   "market": "KQ",
-   "cap": 416,
-   "d_rsi": 39.9
-  },
-  {
-   "code": "033230",
-   "name": "인성정보",
-   "market": "KQ",
-   "cap": 415,
-   "d_rsi": 36.0
-  },
-  {
-   "code": "007815",
-   "name": "코리아써우",
-   "market": "KS",
-   "cap": 412,
-   "d_rsi": 28.4
+   "d_rsi": 29.8
   },
   {
    "code": "394420",
    "name": "리센스메디컬",
    "market": "KQ",
-   "cap": 408,
-   "d_rsi": 32.1
+   "cap": 425,
+   "d_rsi": 35.2
   },
   {
    "code": "017040",
    "name": "광명전기",
    "market": "KS",
    "cap": 404,
-   "d_rsi": 32.9
+   "d_rsi": 33.3
   },
   {
-   "code": "091440",
-   "name": "한울소재과학",
+   "code": "024910",
+   "name": "경창산업",
    "market": "KQ",
    "cap": 404,
-   "d_rsi": 22.2
+   "d_rsi": 37.0
+  },
+  {
+   "code": "007815",
+   "name": "코리아써우",
+   "market": "KS",
+   "cap": 403,
+   "d_rsi": 27.2
   },
   {
    "code": "022220",
@@ -1304,305 +765,256 @@
    "d_rsi": 39.0
   },
   {
-   "code": "090080",
-   "name": "평화산업",
-   "market": "KS",
-   "cap": 388,
-   "d_rsi": 38.4
-  },
-  {
-   "code": "024910",
-   "name": "경창산업",
-   "market": "KQ",
-   "cap": 388,
-   "d_rsi": 32.5
-  },
-  {
-   "code": "348030",
-   "name": "모비릭스",
-   "market": "KQ",
-   "cap": 385,
-   "d_rsi": 39.7
-  },
-  {
    "code": "311690",
    "name": "CJ 바이오사이언스",
    "market": "KQ",
-   "cap": 383,
-   "d_rsi": 36.9
+   "cap": 392,
+   "d_rsi": 38.7
   },
   {
-   "code": "065170",
-   "name": "비엘팜텍",
-   "market": "KQ",
-   "cap": 379,
-   "d_rsi": 37.4
+   "code": "090080",
+   "name": "평화산업",
+   "market": "KS",
+   "cap": 380,
+   "d_rsi": 36.8
   },
   {
    "code": "056700",
    "name": "신화인터텍",
    "market": "KQ",
-   "cap": 377,
-   "d_rsi": 25.5
-  },
-  {
-   "code": "033170",
-   "name": "시그네틱스",
-   "market": "KQ",
-   "cap": 374,
-   "d_rsi": 37.7
-  },
-  {
-   "code": "040350",
-   "name": "크레오에스지",
-   "market": "KQ",
-   "cap": 368,
-   "d_rsi": 28.8
-  },
-  {
-   "code": "357250",
-   "name": "미래에셋맵스리츠",
-   "market": "KS",
-   "cap": 363,
-   "d_rsi": 30.0
-  },
-  {
-   "code": "424980",
-   "name": "마이크로투나노",
-   "market": "KQ",
-   "cap": 361,
-   "d_rsi": 39.0
-  },
-  {
-   "code": "446070",
-   "name": "유니드비티플러스",
-   "market": "KS",
-   "cap": 357,
-   "d_rsi": 35.0
+   "cap": 378,
+   "d_rsi": 31.5
   },
   {
    "code": "042110",
    "name": "에스씨디",
    "market": "KQ",
-   "cap": 357,
-   "d_rsi": 25.6
+   "cap": 376,
+   "d_rsi": 33.1
   },
   {
-   "code": "019770",
-   "name": "서연탑메탈",
+   "code": "040350",
+   "name": "크레오에스지",
    "market": "KQ",
-   "cap": 352,
-   "d_rsi": 36.6
+   "cap": 373,
+   "d_rsi": 29.6
+  },
+  {
+   "code": "033170",
+   "name": "시그네틱스",
+   "market": "KQ",
+   "cap": 370,
+   "d_rsi": 38.3
+  },
+  {
+   "code": "256630",
+   "name": "포인트엔지니어링",
+   "market": "KQ",
+   "cap": 370,
+   "d_rsi": 39.5
+  },
+  {
+   "code": "007460",
+   "name": "에이프로젠",
+   "market": "KS",
+   "cap": 361,
+   "d_rsi": 36.7
+  },
+  {
+   "code": "446070",
+   "name": "유니드비티플러스",
+   "market": "KS",
+   "cap": 359,
+   "d_rsi": 37.9
+  },
+  {
+   "code": "424980",
+   "name": "마이크로투나노",
+   "market": "KQ",
+   "cap": 358,
+   "d_rsi": 38.1
+  },
+  {
+   "code": "357250",
+   "name": "미래에셋맵스리츠",
+   "market": "KS",
+   "cap": 357,
+   "d_rsi": 25.8
+  },
+  {
+   "code": "261200",
+   "name": "덴티스",
+   "market": "KQ",
+   "cap": 353,
+   "d_rsi": 37.9
   },
   {
    "code": "083790",
    "name": "CG인바이츠",
    "market": "KQ",
    "cap": 351,
-   "d_rsi": 24.1
+   "d_rsi": 24.3
   },
   {
-   "code": "360350",
-   "name": "코셈",
-   "market": "KQ",
+   "code": "002360",
+   "name": "SH에너지화학",
+   "market": "KS",
    "cap": 350,
-   "d_rsi": 38.0
+   "d_rsi": 37.7
   },
   {
    "code": "002070",
    "name": "비비안",
    "market": "KS",
-   "cap": 349,
-   "d_rsi": 36.1
-  },
-  {
-   "code": "017180",
-   "name": "명문제약",
-   "market": "KS",
-   "cap": 346,
-   "d_rsi": 36.3
+   "cap": 347,
+   "d_rsi": 36.2
   },
   {
    "code": "011300",
    "name": "우성머티리얼스",
    "market": "KS",
-   "cap": 345,
-   "d_rsi": 38.8
-  },
-  {
-   "code": "007460",
-   "name": "에이프로젠",
-   "market": "KS",
-   "cap": 345,
-   "d_rsi": 31.3
-  },
-  {
-   "code": "238090",
-   "name": "앤디포스",
-   "market": "KQ",
-   "cap": 345,
-   "d_rsi": 39.6
-  },
-  {
-   "code": "261200",
-   "name": "덴티스",
-   "market": "KQ",
-   "cap": 342,
-   "d_rsi": 32.6
-  },
-  {
-   "code": "290720",
-   "name": "푸드나무",
-   "market": "KQ",
-   "cap": 336,
-   "d_rsi": 29.9
+   "cap": 341,
+   "d_rsi": 38.4
   },
   {
    "code": "320000",
    "name": "한울반도체",
    "market": "KQ",
-   "cap": 332,
-   "d_rsi": 34.3
-  },
-  {
-   "code": "042040",
-   "name": "케이피엠테크",
-   "market": "KQ",
-   "cap": 332,
-   "d_rsi": 38.6
+   "cap": 340,
+   "d_rsi": 35.0
   },
   {
    "code": "050860",
    "name": "아세아텍",
    "market": "KQ",
-   "cap": 332,
-   "d_rsi": 33.3
-  },
-  {
-   "code": "005320",
-   "name": "온타이드",
-   "market": "KS",
-   "cap": 331,
-   "d_rsi": 36.0
-  },
-  {
-   "code": "002630",
-   "name": "오리엔트바이오",
-   "market": "KS",
-   "cap": 331,
-   "d_rsi": 33.1
+   "cap": 334,
+   "d_rsi": 34.7
   },
   {
    "code": "481850",
    "name": "신한글로벌액티브리츠",
    "market": "KS",
-   "cap": 330,
-   "d_rsi": 29.5
+   "cap": 333,
+   "d_rsi": 31.7
   },
   {
-   "code": "012280",
-   "name": "영화금속",
+   "code": "002630",
+   "name": "오리엔트바이오",
    "market": "KS",
-   "cap": 330,
-   "d_rsi": 39.6
+   "cap": 333,
+   "d_rsi": 35.7
   },
   {
-   "code": "136410",
-   "name": "아셈스",
+   "code": "290720",
+   "name": "푸드나무",
    "market": "KQ",
-   "cap": 327,
-   "d_rsi": 38.6
+   "cap": 329,
+   "d_rsi": 31.1
   },
   {
-   "code": "082850",
-   "name": "우리바이오",
-   "market": "KQ",
-   "cap": 319,
-   "d_rsi": 36.1
-  },
-  {
-   "code": "003060",
-   "name": "에이프로젠바이오로직스",
+   "code": "005320",
+   "name": "온타이드",
    "market": "KS",
-   "cap": 315,
-   "d_rsi": 29.7
+   "cap": 328,
+   "d_rsi": 34.9
   },
   {
    "code": "059100",
    "name": "아이컴포넌트",
    "market": "KQ",
-   "cap": 310,
-   "d_rsi": 33.7
+   "cap": 320,
+   "d_rsi": 36.3
   },
   {
-   "code": "219750",
-   "name": "한국비티비",
-   "market": "KQ",
-   "cap": 309,
-   "d_rsi": 38.1
+   "code": "003060",
+   "name": "에이프로젠바이오로직스",
+   "market": "KS",
+   "cap": 316,
+   "d_rsi": 32.7
   },
   {
-   "code": "475460",
-   "name": "미트박스",
+   "code": "082850",
+   "name": "우리바이오",
    "market": "KQ",
-   "cap": 308,
-   "d_rsi": 37.4
+   "cap": 316,
+   "d_rsi": 34.7
   },
   {
-   "code": "461030",
-   "name": "아이엠비디엑스",
+   "code": "373160",
+   "name": "데이원컴퍼니",
    "market": "KQ",
-   "cap": 307,
-   "d_rsi": 39.2
+   "cap": 314,
+   "d_rsi": 39.3
   },
   {
-   "code": "365660",
-   "name": "레몬헬스케어",
+   "code": "363250",
+   "name": "진시스템",
    "market": "KQ",
-   "cap": 302,
-   "d_rsi": 39.0
-  },
-  {
-   "code": "317870",
-   "name": "엔바이오니아",
-   "market": "KQ",
-   "cap": 298,
-   "d_rsi": 38.2
-  },
-  {
-   "code": "104200",
-   "name": "NHN벅스",
-   "market": "KQ",
-   "cap": 289,
-   "d_rsi": 38.3
+   "cap": 299,
+   "d_rsi": 37.2
   },
   {
    "code": "054780",
    "name": "키이스트",
    "market": "KQ",
-   "cap": 288,
-   "d_rsi": 34.5
+   "cap": 294,
+   "d_rsi": 38.0
+  },
+  {
+   "code": "104200",
+   "name": "NHN벅스",
+   "market": "KQ",
+   "cap": 291,
+   "d_rsi": 39.1
+  },
+  {
+   "code": "317870",
+   "name": "엔바이오니아",
+   "market": "KQ",
+   "cap": 290,
+   "d_rsi": 36.4
+  },
+  {
+   "code": "215380",
+   "name": "콜마바이오텍",
+   "market": "KQ",
+   "cap": 289,
+   "d_rsi": 39.7
+  },
+  {
+   "code": "373200",
+   "name": "엑스플러스",
+   "market": "KQ",
+   "cap": 284,
+   "d_rsi": 18.4
+  },
+  {
+   "code": "270870",
+   "name": "뉴트리",
+   "market": "KQ",
+   "cap": 284,
+   "d_rsi": 38.6
   },
   {
    "code": "043910",
    "name": "자연과환경",
    "market": "KQ",
-   "cap": 285,
-   "d_rsi": 39.3
-  },
-  {
-   "code": "396690",
-   "name": "미래에셋글로벌리츠",
-   "market": "KS",
-   "cap": 281,
-   "d_rsi": 35.9
+   "cap": 282,
+   "d_rsi": 38.5
   },
   {
    "code": "036420",
    "name": "콘텐트리중앙",
    "market": "KS",
-   "cap": 280,
-   "d_rsi": 36.2
+   "cap": 281,
+   "d_rsi": 38.9
+  },
+  {
+   "code": "122690",
+   "name": "서진오토모티브",
+   "market": "KQ",
+   "cap": 279,
+   "d_rsi": 37.8
   },
   {
    "code": "065500",
@@ -1612,249 +1024,158 @@
    "d_rsi": 37.4
   },
   {
-   "code": "373200",
-   "name": "엑스플러스",
-   "market": "KQ",
+   "code": "396690",
+   "name": "미래에셋글로벌리츠",
+   "market": "KS",
    "cap": 278,
-   "d_rsi": 18.3
-  },
-  {
-   "code": "122690",
-   "name": "서진오토모티브",
-   "market": "KQ",
-   "cap": 275,
-   "d_rsi": 35.9
-  },
-  {
-   "code": "066360",
-   "name": "체리부로",
-   "market": "KQ",
-   "cap": 273,
-   "d_rsi": 37.6
-  },
-  {
-   "code": "196450",
-   "name": "코아시아씨엠",
-   "market": "KQ",
-   "cap": 271,
-   "d_rsi": 38.8
+   "d_rsi": 35.3
   },
   {
    "code": "195500",
    "name": "마니커에프앤지",
    "market": "KQ",
-   "cap": 270,
-   "d_rsi": 33.5
-  },
-  {
-   "code": "004920",
-   "name": "씨아이테크",
-   "market": "KS",
-   "cap": 268,
-   "d_rsi": 33.6
+   "cap": 274,
+   "d_rsi": 36.5
   },
   {
    "code": "452200",
    "name": "민테크",
    "market": "KQ",
-   "cap": 268,
-   "d_rsi": 37.7
+   "cap": 271,
+   "d_rsi": 39.5
   },
   {
-   "code": "286750",
-   "name": "나노실리칸첨단소재",
-   "market": "KQ",
-   "cap": 264,
-   "d_rsi": 28.5
-  },
-  {
-   "code": "127980",
-   "name": "화인써키트",
-   "market": "KQ",
-   "cap": 263,
-   "d_rsi": 39.3
-  },
-  {
-   "code": "290120",
-   "name": "DH오토리드",
-   "market": "KQ",
-   "cap": 260,
-   "d_rsi": 35.9
+   "code": "004920",
+   "name": "씨아이테크",
+   "market": "KS",
+   "cap": 267,
+   "d_rsi": 33.8
   },
   {
    "code": "006370",
    "name": "대구백화점",
    "market": "KS",
-   "cap": 258,
-   "d_rsi": 36.7
+   "cap": 260,
+   "d_rsi": 37.4
   },
   {
-   "code": "091340",
-   "name": "S&K글로벌",
+   "code": "286750",
+   "name": "나노실리칸첨단소재",
    "market": "KQ",
-   "cap": 255,
-   "d_rsi": 35.5
-  },
-  {
-   "code": "407400",
-   "name": "꿈비",
-   "market": "KQ",
-   "cap": 251,
-   "d_rsi": 38.0
-  },
-  {
-   "code": "200350",
-   "name": "스튜디오쏠쏠",
-   "market": "KQ",
-   "cap": 244,
-   "d_rsi": 32.6
+   "cap": 256,
+   "d_rsi": 27.1
   },
   {
    "code": "025440",
    "name": "DH오토웨어",
    "market": "KQ",
-   "cap": 242,
-   "d_rsi": 26.6
+   "cap": 243,
+   "d_rsi": 28.4
   },
   {
-   "code": "263920",
-   "name": "휴엠앤씨",
+   "code": "200350",
+   "name": "스튜디오쏠쏠",
    "market": "KQ",
    "cap": 242,
-   "d_rsi": 39.2
-  },
-  {
-   "code": "460470",
-   "name": "아이빔테크놀로지",
-   "market": "KQ",
-   "cap": 241,
-   "d_rsi": 23.7
-  },
-  {
-   "code": "109960",
-   "name": "앱토크롬",
-   "market": "KQ",
-   "cap": 237,
-   "d_rsi": 28.6
-  },
-  {
-   "code": "037330",
-   "name": "인지디스플레",
-   "market": "KQ",
-   "cap": 235,
-   "d_rsi": 37.9
+   "d_rsi": 32.3
   },
   {
    "code": "432430",
    "name": "와이랩",
    "market": "KQ",
-   "cap": 231,
-   "d_rsi": 34.3
+   "cap": 242,
+   "d_rsi": 38.8
   },
   {
-   "code": "177830",
-   "name": "파버나인",
+   "code": "460470",
+   "name": "아이빔테크놀로지",
    "market": "KQ",
-   "cap": 231,
-   "d_rsi": 38.6
+   "cap": 240,
+   "d_rsi": 23.2
   },
   {
    "code": "300120",
    "name": "라온피플",
    "market": "KQ",
-   "cap": 230,
-   "d_rsi": 36.0
+   "cap": 234,
+   "d_rsi": 37.4
   },
   {
-   "code": "377030",
-   "name": "비트맥스",
+   "code": "109960",
+   "name": "앱토크롬",
    "market": "KQ",
-   "cap": 229,
-   "d_rsi": 38.8
-  },
-  {
-   "code": "089150",
-   "name": "케이씨티",
-   "market": "KQ",
-   "cap": 215,
-   "d_rsi": 10.0
-  },
-  {
-   "code": "462980",
-   "name": "아이지넷",
-   "market": "KQ",
-   "cap": 213,
-   "d_rsi": 35.3
-  },
-  {
-   "code": "019570",
-   "name": "GMI벤처",
-   "market": "KQ",
-   "cap": 211,
-   "d_rsi": 24.6
+   "cap": 231,
+   "d_rsi": 25.1
   },
   {
    "code": "007120",
    "name": "미래아이앤지",
    "market": "KS",
-   "cap": 209,
-   "d_rsi": 34.2
+   "cap": 228,
+   "d_rsi": 36.9
+  },
+  {
+   "code": "047400",
+   "name": "유니온머티리얼",
+   "market": "KS",
+   "cap": 221,
+   "d_rsi": 39.8
+  },
+  {
+   "code": "462980",
+   "name": "아이지넷",
+   "market": "KQ",
+   "cap": 218,
+   "d_rsi": 39.0
+  },
+  {
+   "code": "089150",
+   "name": "케이씨티",
+   "market": "KQ",
+   "cap": 216,
+   "d_rsi": 13.1
   },
   {
    "code": "464580",
    "name": "닷밀",
    "market": "KQ",
-   "cap": 208,
-   "d_rsi": 36.1
-  },
-  {
-   "code": "020400",
-   "name": "대동금속",
-   "market": "KQ",
-   "cap": 206,
-   "d_rsi": 39.6
-  },
-  {
-   "code": "043340",
-   "name": "에쎈테크",
-   "market": "KQ",
-   "cap": 203,
-   "d_rsi": 35.3
+   "cap": 209,
+   "d_rsi": 37.9
   },
   {
    "code": "317240",
    "name": "TS트릴리온",
    "market": "KQ",
-   "cap": 200,
-   "d_rsi": 20.0
+   "cap": 208,
+   "d_rsi": 28.0
+  },
+  {
+   "code": "131100",
+   "name": "티엔엔터테인먼트",
+   "market": "KQ",
+   "cap": 202,
+   "d_rsi": 37.9
+  },
+  {
+   "code": "019570",
+   "name": "GMI벤처",
+   "market": "KQ",
+   "cap": 198,
+   "d_rsi": 21.4
   },
   {
    "code": "214610",
    "name": "롤링스톤",
    "market": "KQ",
    "cap": 192,
-   "d_rsi": 25.2
-  },
-  {
-   "code": "065060",
-   "name": "지엔코",
-   "market": "KQ",
-   "cap": 188,
-   "d_rsi": 38.9
+   "d_rsi": 26.6
   },
   {
    "code": "009140",
    "name": "케이아이이",
    "market": "KS",
-   "cap": 185,
-   "d_rsi": 37.2
-  },
-  {
-   "code": "054940",
-   "name": "엑사이엔씨",
-   "market": "KQ",
-   "cap": 184,
-   "d_rsi": 35.2
+   "cap": 182,
+   "d_rsi": 36.5
   },
   {
    "code": "083660",
@@ -1864,81 +1185,46 @@
    "d_rsi": 39.3
   },
   {
-   "code": "052300",
-   "name": "오션인더블유",
+   "code": "344860",
+   "name": "이노진",
    "market": "KQ",
-   "cap": 178,
-   "d_rsi": 35.6
+   "cap": 177,
+   "d_rsi": 39.3
   },
   {
-   "code": "288620",
-   "name": "에스프리즘",
+   "code": "083640",
+   "name": "인콘",
    "market": "KQ",
-   "cap": 178,
-   "d_rsi": 36.5
+   "cap": 177,
+   "d_rsi": 38.8
   },
   {
    "code": "008600",
    "name": "윌비스",
    "market": "KS",
    "cap": 176,
-   "d_rsi": 14.7
-  },
-  {
-   "code": "018620",
-   "name": "우진비앤지",
-   "market": "KQ",
-   "cap": 172,
-   "d_rsi": 38.2
-  },
-  {
-   "code": "083640",
-   "name": "인콘",
-   "market": "KQ",
-   "cap": 170,
-   "d_rsi": 35.8
-  },
-  {
-   "code": "118000",
-   "name": "메타케어",
-   "market": "KS",
-   "cap": 165,
-   "d_rsi": 37.0
+   "d_rsi": 16.7
   },
   {
    "code": "398120",
    "name": "에스지헬스케어",
    "market": "KQ",
-   "cap": 164,
-   "d_rsi": 33.5
+   "cap": 158,
+   "d_rsi": 31.8
   },
   {
    "code": "357430",
    "name": "마스턴프리미어리츠",
    "market": "KS",
-   "cap": 161,
-   "d_rsi": 35.5
-  },
-  {
-   "code": "080470",
-   "name": "성창오토텍",
-   "market": "KQ",
-   "cap": 161,
-   "d_rsi": 39.8
+   "cap": 157,
+   "d_rsi": 34.5
   },
   {
    "code": "023770",
    "name": "플레이위드",
    "market": "KQ",
-   "cap": 160,
-   "d_rsi": 36.6
-  },
-  {
-   "code": "001420",
-   "name": "태원물산",
-   "market": "KS",
-   "cap": 155,
-   "d_rsi": 39.6
+   "cap": 156,
+   "d_rsi": 34.5
   },
   {
    "code": "038060",
@@ -1951,64 +1237,57 @@
    "code": "108675",
    "name": "LX하우시스우",
    "market": "KS",
-   "cap": 152,
-   "d_rsi": 35.9
+   "cap": 154,
+   "d_rsi": 39.4
   },
   {
    "code": "004270",
    "name": "남성",
    "market": "KS",
-   "cap": 151,
-   "d_rsi": 32.4
+   "cap": 153,
+   "d_rsi": 34.6
   },
   {
    "code": "024940",
    "name": "PN풍년",
    "market": "KQ",
-   "cap": 150,
-   "d_rsi": 29.2
+   "cap": 151,
+   "d_rsi": 30.3
   },
   {
-   "code": "215790",
-   "name": "이노인스트루먼트",
+   "code": "405000",
+   "name": "플라즈맵",
    "market": "KQ",
-   "cap": 146,
-   "d_rsi": 38.5
+   "cap": 148,
+   "d_rsi": 37.2
   },
   {
    "code": "025750",
    "name": "한솔홈데코",
    "market": "KS",
    "cap": 145,
-   "d_rsi": 34.1
+   "d_rsi": 34.6
+  },
+  {
+   "code": "092600",
+   "name": "앤씨앤",
+   "market": "KQ",
+   "cap": 144,
+   "d_rsi": 39.8
   },
   {
    "code": "044480",
    "name": "빌리언스",
    "market": "KQ",
-   "cap": 135,
-   "d_rsi": 36.6
-  },
-  {
-   "code": "405000",
-   "name": "플라즈맵",
-   "market": "KQ",
-   "cap": 134,
-   "d_rsi": 36.2
+   "cap": 133,
+   "d_rsi": 37.1
   },
   {
    "code": "101000",
    "name": "KS인더스트리",
    "market": "KQ",
-   "cap": 128,
-   "d_rsi": 38.4
-  },
-  {
-   "code": "002025",
-   "name": "코오롱우",
-   "market": "KS",
    "cap": 125,
-   "d_rsi": 40.0
+   "d_rsi": 37.3
   },
   {
    "code": "101670",
@@ -2018,74 +1297,53 @@
    "d_rsi": 15.3
   },
   {
-   "code": "009730",
-   "name": "이렘",
+   "code": "026910",
+   "name": "광진실업",
    "market": "KQ",
-   "cap": 118,
-   "d_rsi": 28.6
+   "cap": 121,
+   "d_rsi": 38.7
   },
   {
    "code": "045520",
    "name": "크린앤사이언스",
    "market": "KQ",
-   "cap": 116,
-   "d_rsi": 38.0
+   "cap": 117,
+   "d_rsi": 38.4
   },
   {
    "code": "071950",
    "name": "코아스",
    "market": "KS",
-   "cap": 115,
-   "d_rsi": 39.7
-  },
-  {
-   "code": "026910",
-   "name": "광진실업",
-   "market": "KQ",
    "cap": 114,
-   "d_rsi": 35.1
-  },
-  {
-   "code": "270520",
-   "name": "앱튼",
-   "market": "KQ",
-   "cap": 113,
-   "d_rsi": 30.7
-  },
-  {
-   "code": "096870",
-   "name": "엘디티",
-   "market": "KQ",
-   "cap": 112,
-   "d_rsi": 36.5
-  },
-  {
-   "code": "145995",
-   "name": "삼양사우",
-   "market": "KS",
-   "cap": 111,
-   "d_rsi": 38.6
+   "d_rsi": 38.4
   },
   {
    "code": "115610",
    "name": "이미지스",
    "market": "KQ",
-   "cap": 109,
-   "d_rsi": 32.4
+   "cap": 110,
+   "d_rsi": 33.6
   },
   {
-   "code": "355390",
-   "name": "크라우드웍스",
+   "code": "270520",
+   "name": "앱튼",
    "market": "KQ",
-   "cap": 109,
-   "d_rsi": 37.0
+   "cap": 108,
+   "d_rsi": 29.5
+  },
+  {
+   "code": "096870",
+   "name": "엘디티",
+   "market": "KQ",
+   "cap": 106,
+   "d_rsi": 34.6
   },
   {
    "code": "043100",
    "name": "알파AI",
    "market": "KQ",
    "cap": 105,
-   "d_rsi": 15.7
+   "d_rsi": 16.0
   },
   {
    "code": "305090",
@@ -2095,39 +1353,53 @@
    "d_rsi": 18.6
   },
   {
+   "code": "355390",
+   "name": "크라우드웍스",
+   "market": "KQ",
+   "cap": 101,
+   "d_rsi": 35.5
+  },
+  {
+   "code": "353190",
+   "name": "휴럼",
+   "market": "KQ",
+   "cap": 99,
+   "d_rsi": 39.7
+  },
+  {
    "code": "145210",
    "name": "다이나믹디자인",
    "market": "KS",
    "cap": 95,
-   "d_rsi": 30.8
+   "d_rsi": 31.5
   },
   {
    "code": "106080",
    "name": "케이이엠텍",
    "market": "KQ",
    "cap": 95,
-   "d_rsi": 15.2
-  },
-  {
-   "code": "353190",
-   "name": "휴럼",
-   "market": "KQ",
-   "cap": 95,
-   "d_rsi": 37.6
+   "d_rsi": 15.1
   },
   {
    "code": "038530",
    "name": "케이바이오랩스",
    "market": "KQ",
    "cap": 94,
-   "d_rsi": 32.0
+   "d_rsi": 32.1
+  },
+  {
+   "code": "009730",
+   "name": "이렘",
+   "market": "KQ",
+   "cap": 93,
+   "d_rsi": 26.4
   },
   {
    "code": "418620",
    "name": "E8",
    "market": "KQ",
-   "cap": 87,
-   "d_rsi": 36.3
+   "cap": 88,
+   "d_rsi": 38.1
   },
   {
    "code": "067770",
@@ -2140,8 +1412,8 @@
    "code": "060480",
    "name": "국일신동",
    "market": "KQ",
-   "cap": 87,
-   "d_rsi": 38.8
+   "cap": 86,
+   "d_rsi": 38.7
   },
   {
    "code": "087260",
@@ -2176,7 +1448,7 @@
    "name": "스코넥",
    "market": "KQ",
    "cap": 71,
-   "d_rsi": 21.7
+   "d_rsi": 22.5
   },
   {
    "code": "044380",
@@ -2197,14 +1469,14 @@
    "name": "KD",
    "market": "KQ",
    "cap": 55,
-   "d_rsi": 25.4
+   "d_rsi": 28.7
   },
   {
    "code": "313760",
    "name": "캐리",
    "market": "KQ",
    "cap": 52,
-   "d_rsi": 30.3
+   "d_rsi": 31.5
   },
   {
    "code": "001770",
@@ -2218,7 +1490,7 @@
    "name": "아이톡시",
    "market": "KQ",
    "cap": 45,
-   "d_rsi": 28.3
+   "d_rsi": 31.3
   },
   {
    "code": "225430",
@@ -2263,18 +1535,18 @@
    "d_rsi": 23.6
   },
   {
+   "code": "008355",
+   "name": "남선알미우",
+   "market": "KS",
+   "cap": 20,
+   "d_rsi": 39.9
+  },
+  {
    "code": "035290",
    "name": "골드앤에스",
    "market": "KQ",
    "cap": 18,
    "d_rsi": 26.4
-  },
-  {
-   "code": "001525",
-   "name": "동양우",
-   "market": "KS",
-   "cap": 15,
-   "d_rsi": 38.6
   },
   {
    "code": "021045",
