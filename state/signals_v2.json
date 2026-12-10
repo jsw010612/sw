@@ -1,16 +1,16 @@
 {
- "updated": "2026-12-09 18:23",
- "market_date": "2026-12-09",
- "kospi_vs_120": -18.76,
- "scanned": 2639,
+ "updated": "2026-12-10 18:31",
+ "market_date": "2026-12-10",
+ "kospi_vs_120": -16.99,
+ "scanned": 2640,
  "errors": 0,
  "signals": [
   {
    "code": "260660",
    "name": "알리코제약",
    "market": "KQ",
-   "date": "2026-12-09",
-   "close": 1820.0,
+   "date": "2026-12-10",
+   "close": 1810.0,
    "l5p": 1615.0,
    "levels": [
     3093.68,
@@ -18,19 +18,19 @@
    ],
    "score": 100.0,
    "hiscore": true,
-   "val20": 0.3,
-   "dd52": 68.4,
+   "val20": 0.29,
+   "dd52": 68.6,
    "depth": 1.59,
    "mrsi": 22.8,
-   "kgap": -18.76,
+   "kgap": -16.99,
    "weekly": true
   },
   {
    "code": "353590",
    "name": "오토앤",
    "market": "KQ",
-   "date": "2026-12-09",
-   "close": 1435.0,
+   "date": "2026-12-10",
+   "close": 1432.0,
    "l5p": 1171.0,
    "levels": [
     2439.73,
@@ -39,31 +39,11 @@
    "score": 82.0,
    "hiscore": true,
    "val20": 0.16,
-   "dd52": 66.7,
+   "dd52": 66.8,
    "depth": 2.14,
    "mrsi": 27.4,
-   "kgap": -18.76,
+   "kgap": -16.99,
    "weekly": true
-  },
-  {
-   "code": "025440",
-   "name": "DH오토웨어",
-   "market": "KQ",
-   "date": "2026-12-09",
-   "close": 2525.0,
-   "l5p": 2385.0,
-   "levels": [
-    3845.08,
-    4128.33
-   ],
-   "score": 71.0,
-   "hiscore": false,
-   "val20": 0.12,
-   "dd52": 67.0,
-   "depth": 2.61,
-   "mrsi": 29.0,
-   "kgap": -18.76,
-   "weekly": false
   }
  ]
 }
