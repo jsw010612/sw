@@ -108,7 +108,7 @@
   {
     "entry": "breakout",
     "htf": "d_ma60",
-    "mkt": "off",
+    "mkt": "ma60",
     "sup": "spanA",
     "above_n": 5,
     "bull_cloud": true,
