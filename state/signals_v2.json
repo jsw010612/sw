@@ -1,29 +1,8 @@
 {
- "updated": "2026-12-15 18:21",
- "market_date": "2026-12-15",
- "kospi_vs_120": -21.05,
- "scanned": 2638,
+ "updated": "2026-12-16 17:15",
+ "market_date": "2026-12-16",
+ "kospi_vs_120": -20.25,
+ "scanned": 2639,
  "errors": 0,
- "signals": [
-  {
-   "code": "334970",
-   "name": "프레스티지바이오로직스",
-   "market": "KQ",
-   "date": "2026-12-15",
-   "close": 1026.0,
-   "l5p": 991.0,
-   "levels": [
-    2186.92,
-    3377.62
-   ],
-   "score": 79.0,
-   "hiscore": true,
-   "val20": 1.71,
-   "dd52": 73.4,
-   "depth": 1.56,
-   "mrsi": 24.7,
-   "kgap": -21.05,
-   "weekly": false
-  }
- ]
+ "signals": []
 }
