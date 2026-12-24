@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-23 17:27",
- "market_date": "2026-12-23",
- "kospi_vs_120": -15.48,
+ "updated": "2026-12-24 17:28",
+ "market_date": "2026-12-24",
+ "kospi_vs_120": -14.76,
  "scanned": 2640,
  "errors": 0,
  "signals": [
@@ -9,7 +9,7 @@
    "code": "019680",
    "name": "대교",
    "market": "KS",
-   "date": "2026-12-23",
+   "date": "2026-12-24",
    "close": 1499.0,
    "l5p": 1368.0,
    "levels": [
@@ -18,11 +18,11 @@
    ],
    "score": 76.0,
    "hiscore": false,
-   "val20": 0.13,
+   "val20": 0.12,
    "dd52": 61.7,
    "depth": 1.4,
    "mrsi": 19.6,
-   "kgap": -15.48,
+   "kgap": -14.76,
    "weekly": true
   }
  ]
