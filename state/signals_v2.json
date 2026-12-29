@@ -1,28 +1,48 @@
 {
- "updated": "2026-12-29 02:56",
- "market_date": "2026-12-28",
- "kospi_vs_120": -16.22,
+ "updated": "2026-12-30 00:55",
+ "market_date": "2026-12-29",
+ "kospi_vs_120": -14.27,
  "scanned": 2640,
  "errors": 0,
  "signals": [
   {
-   "code": "004920",
-   "name": "씨아이테크",
-   "market": "KS",
-   "date": "2026-12-28",
-   "close": 5110.0,
-   "l5p": 4395.0,
+   "code": "334970",
+   "name": "프레스티지바이오로직스",
+   "market": "KQ",
+   "date": "2026-12-29",
+   "close": 1059.0,
+   "l5p": 975.0,
    "levels": [
-    9678.83,
-    10961.67
+    2120.8,
+    3298.44
    ],
-   "score": 71.0,
+   "score": 81.0,
+   "hiscore": true,
+   "val20": 1.06,
+   "dd52": 72.5,
+   "depth": 1.6,
+   "mrsi": 25.8,
+   "kgap": -14.27,
+   "weekly": false
+  },
+  {
+   "code": "373110",
+   "name": "엑셀세라퓨틱스",
+   "market": "KQ",
+   "date": "2026-12-29",
+   "close": 591.0,
+   "l5p": 563.0,
+   "levels": [
+    1347.47,
+    2520.04
+   ],
+   "score": 77.0,
    "hiscore": false,
-   "val20": 0.77,
-   "dd52": 69.9,
-   "depth": 2.91,
-   "mrsi": 28.6,
-   "kgap": -16.22,
+   "val20": 1.01,
+   "dd52": 71.2,
+   "depth": 1.68,
+   "mrsi": 23.1,
+   "kgap": -14.27,
    "weekly": false
   }
  ]
