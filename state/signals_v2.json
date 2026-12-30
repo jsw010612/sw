@@ -1,49 +1,8 @@
 {
- "updated": "2026-12-30 00:55",
+ "updated": "2026-12-31 00:17",
  "market_date": "2026-12-29",
  "kospi_vs_120": -14.27,
  "scanned": 2640,
  "errors": 0,
- "signals": [
-  {
-   "code": "334970",
-   "name": "프레스티지바이오로직스",
-   "market": "KQ",
-   "date": "2026-12-29",
-   "close": 1059.0,
-   "l5p": 975.0,
-   "levels": [
-    2120.8,
-    3298.44
-   ],
-   "score": 81.0,
-   "hiscore": true,
-   "val20": 1.06,
-   "dd52": 72.5,
-   "depth": 1.6,
-   "mrsi": 25.8,
-   "kgap": -14.27,
-   "weekly": false
-  },
-  {
-   "code": "373110",
-   "name": "엑셀세라퓨틱스",
-   "market": "KQ",
-   "date": "2026-12-29",
-   "close": 591.0,
-   "l5p": 563.0,
-   "levels": [
-    1347.47,
-    2520.04
-   ],
-   "score": 77.0,
-   "hiscore": false,
-   "val20": 1.01,
-   "dd52": 71.2,
-   "depth": 1.68,
-   "mrsi": 23.1,
-   "kgap": -14.27,
-   "weekly": false
-  }
- ]
+ "signals": []
 }
